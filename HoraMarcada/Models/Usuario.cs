@@ -1,26 +1,36 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
-namespace HoraMarcada.Models
+namespace HoraMarcada.Models;
+
+public enum TipoUsuario
 {
-    public class Usuario
-    {
-        public int Id { get; set; }
+    Cliente = 1,
+    Empresa = 2,
+    Admin = 3
+}
 
-        [Required(ErrorMessage = "O e-mail é obrigatório.")]
-        [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
-        [MaxLength(150)]
-        public string Email { get; set; } = string.Empty;
+// Login do sistema. O e-mail não pode se repetir.
+public class Usuario
+{
+    public int Id { get; set; }
 
-        [Required(ErrorMessage = "A senha é obrigatória.")]
-        [MaxLength(255)]
-        public string Senha { get; set; } = string.Empty;
+    [Required(ErrorMessage = "O e-mail é obrigatório.")]
+    [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+    [MaxLength(150)]
+    [Display(Name = "E-mail")]
+    public string Email { get; set; } = string.Empty;
 
-        public DateTime DataCriacao { get; set; } = DateTime.Now;
+    // Guarda a senha protegida (hash), nunca a senha em texto
+    [Required(ErrorMessage = "A senha é obrigatória.")]
+    [MaxLength(255)]
+    public string Senha { get; set; } = string.Empty;
 
-        [Required]
-        [MaxLength(30)]
-        public string Status { get; set; } = "Ativo";
+    [Display(Name = "Data de criação")]
+    public DateTime DataCriacao { get; set; } = DateTime.Now;
 
-        public Pessoa? Pessoa { get; set; }
-    }
+    [Required]
+    [MaxLength(30)]
+    public string Status { get; set; } = "Ativo";
+
+    public Pessoa? Pessoa { get; set; }
 }

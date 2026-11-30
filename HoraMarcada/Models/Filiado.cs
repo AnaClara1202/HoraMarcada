@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HoraMarcada.Models;
 
+// Dependente do cliente (ex.: filho). Pertence a uma Pessoa.
 public class Filiado
 {
     public int Id { get; set; }
@@ -14,6 +15,8 @@ public class Filiado
     [MaxLength(150)]
     public string Sobrenome { get; set; } = string.Empty;
 
+    [DataType(DataType.Date)]
+    [Display(Name = "Data de nascimento")]
     public DateTime DataNascimento { get; set; }
 
     [Required(ErrorMessage = "O CPF é obrigatório.")]
@@ -24,6 +27,8 @@ public class Filiado
     [MaxLength(150)]
     public string Responsavel { get; set; } = string.Empty;
 
+    // Cliente responsável (chave estrangeira para Pessoa)
+    [Display(Name = "Responsável")]
     public int PessoaId { get; set; }
     public Pessoa? Pessoa { get; set; }
 }
