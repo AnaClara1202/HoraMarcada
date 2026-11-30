@@ -1,0 +1,158 @@
+﻿CREATE TABLE IF NOT EXISTS `__EFMigrationsHistory` (
+    `MigrationId` varchar(150) NOT NULL,
+    `ProductVersion` varchar(32) NOT NULL,
+    PRIMARY KEY (`MigrationId`)
+);
+
+START TRANSACTION;
+CREATE TABLE `Agendamentos` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `NomeCliente` longtext NOT NULL,
+    `DataHora` datetime(6) NOT NULL,
+    PRIMARY KEY (`Id`)
+);
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261029225305_AtualizacaoBanco', '10.0.14');
+
+CREATE TABLE `Contatos` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `TelefoneFixo` longtext NOT NULL,
+    `Whatsapp` longtext NOT NULL,
+    `Celular` longtext NOT NULL,
+    `Comercial` longtext NOT NULL,
+    PRIMARY KEY (`Id`)
+);
+
+CREATE TABLE `Filiados` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `Nome` longtext NOT NULL,
+    `Sobrenome` longtext NOT NULL,
+    `DataNascimento` datetime(6) NOT NULL,
+    `CPF` longtext NOT NULL,
+    `Responsavel` longtext NOT NULL,
+    PRIMARY KEY (`Id`)
+);
+
+CREATE TABLE `Pessoas` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `Nome` longtext NOT NULL,
+    `Sobrenome` longtext NOT NULL,
+    `CPF` longtext NOT NULL,
+    `DataNascimento` datetime(6) NOT NULL,
+    PRIMARY KEY (`Id`)
+);
+
+CREATE TABLE `Usuarios` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `Email` longtext NOT NULL,
+    `Senha` longtext NOT NULL,
+    `DataCriacao` int NOT NULL,
+    `Status` longtext NOT NULL,
+    PRIMARY KEY (`Id`)
+);
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261109212423_CriacaoInicial', '10.0.14');
+
+ALTER TABLE `Pessoas` ADD `UsuarioId` int NOT NULL DEFAULT 0;
+
+CREATE UNIQUE INDEX `IX_Pessoas_UsuarioId` ON `Pessoas` (`UsuarioId`);
+
+ALTER TABLE `Pessoas` ADD CONSTRAINT `FK_Pessoas_Usuarios_UsuarioId` FOREIGN KEY (`UsuarioId`) REFERENCES `Usuarios` (`Id`) ON DELETE CASCADE;
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261125223349_RelacionaPessoaUsuario', '10.0.14');
+
+ALTER TABLE `Usuarios` MODIFY `Status` varchar(30) NOT NULL;
+
+ALTER TABLE `Usuarios` MODIFY `Senha` varchar(255) NOT NULL;
+
+ALTER TABLE `Usuarios` MODIFY `Email` varchar(150) NOT NULL;
+
+ALTER TABLE `Usuarios` MODIFY `DataCriacao` datetime(6) NOT NULL;
+
+ALTER TABLE `Pessoas` MODIFY `Sobrenome` varchar(150) NOT NULL;
+
+ALTER TABLE `Pessoas` MODIFY `Nome` varchar(100) NOT NULL;
+
+ALTER TABLE `Pessoas` MODIFY `CPF` varchar(14) NOT NULL;
+
+ALTER TABLE `Filiados` MODIFY `Sobrenome` varchar(150) NOT NULL;
+
+ALTER TABLE `Filiados` MODIFY `Responsavel` varchar(150) NOT NULL;
+
+ALTER TABLE `Filiados` MODIFY `Nome` varchar(100) NOT NULL;
+
+ALTER TABLE `Filiados` MODIFY `CPF` varchar(14) NOT NULL;
+
+ALTER TABLE `Filiados` ADD `PessoaId` int NOT NULL DEFAULT 0;
+
+ALTER TABLE `Contatos` MODIFY `Whatsapp` varchar(20) NULL;
+
+ALTER TABLE `Contatos` MODIFY `TelefoneFixo` varchar(20) NULL;
+
+ALTER TABLE `Contatos` MODIFY `Comercial` varchar(20) NULL;
+
+ALTER TABLE `Contatos` MODIFY `Celular` varchar(20) NOT NULL;
+
+ALTER TABLE `Contatos` ADD `PessoaId` int NOT NULL DEFAULT 0;
+
+ALTER TABLE `Agendamentos` MODIFY `NomeCliente` varchar(150) NOT NULL;
+
+ALTER TABLE `Agendamentos` ADD `Ativo` tinyint(1) NOT NULL DEFAULT FALSE;
+
+ALTER TABLE `Agendamentos` ADD `Avaliacao` int NULL;
+
+ALTER TABLE `Agendamentos` ADD `Local` varchar(150) NOT NULL DEFAULT '';
+
+ALTER TABLE `Agendamentos` ADD `PessoaId` int NULL;
+
+ALTER TABLE `Agendamentos` ADD `Profissional` varchar(150) NOT NULL DEFAULT '';
+
+ALTER TABLE `Agendamentos` ADD `TaxaCancelamento` decimal(18,2) NOT NULL DEFAULT 0.0;
+
+ALTER TABLE `Agendamentos` ADD `TaxaReservaPercentual` decimal(5,2) NOT NULL DEFAULT 0.0;
+
+ALTER TABLE `Agendamentos` ADD `TipoServico` varchar(150) NOT NULL DEFAULT '';
+
+ALTER TABLE `Agendamentos` ADD `ValorServico` decimal(18,2) NOT NULL DEFAULT 0.0;
+
+CREATE UNIQUE INDEX `IX_Usuarios_Email` ON `Usuarios` (`Email`);
+
+CREATE UNIQUE INDEX `IX_Pessoas_CPF` ON `Pessoas` (`CPF`);
+
+CREATE UNIQUE INDEX `IX_Filiados_CPF` ON `Filiados` (`CPF`);
+
+CREATE INDEX `IX_Filiados_PessoaId` ON `Filiados` (`PessoaId`);
+
+CREATE INDEX `IX_Contatos_PessoaId` ON `Contatos` (`PessoaId`);
+
+CREATE INDEX `IX_Agendamentos_PessoaId` ON `Agendamentos` (`PessoaId`);
+
+ALTER TABLE `Agendamentos` ADD CONSTRAINT `FK_Agendamentos_Pessoas_PessoaId` FOREIGN KEY (`PessoaId`) REFERENCES `Pessoas` (`Id`) ON DELETE SET NULL;
+
+ALTER TABLE `Contatos` ADD CONSTRAINT `FK_Contatos_Pessoas_PessoaId` FOREIGN KEY (`PessoaId`) REFERENCES `Pessoas` (`Id`) ON DELETE CASCADE;
+
+ALTER TABLE `Filiados` ADD CONSTRAINT `FK_Filiados_Pessoas_PessoaId` FOREIGN KEY (`PessoaId`) REFERENCES `Pessoas` (`Id`) ON DELETE CASCADE;
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261130204808_Fase1e2ModelagemESeguranca', '10.0.14');
+
+CREATE TABLE `Enderecos` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `Cep` varchar(9) NOT NULL,
+    `Logradouro` varchar(150) NOT NULL,
+    `Numero` varchar(10) NOT NULL,
+    `Complemento` varchar(60) NULL,
+    `Bairro` varchar(80) NOT NULL,
+    `Cidade` varchar(80) NOT NULL,
+    `Uf` varchar(2) NOT NULL,
+    PRIMARY KEY (`Id`)
+);
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261130224850_AtualizaEstrutura', '10.0.14');
+
+COMMIT;
+

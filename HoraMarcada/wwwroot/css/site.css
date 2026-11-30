@@ -1,31 +1,812 @@
+/* ==========================================================================
+   HORAMARCADA — DESIGN SYSTEM GLOBAL
+   Paleta oficial: #F7F4EA | #DED9E2 | #C0B9DD | #80A1D4 | #75C9C8
+   ========================================================================== */
+
+:root {
+    /* Paleta Oficial */
+    --hm-floral: #F7F4EA;
+    --hm-lavender: #DED9E2;
+    --hm-periwinkle: #C0B9DD;
+    --hm-wisteria: #80A1D4;
+    --hm-aqua: #75C9C8;
+    /* Variações Funcionais (contraste, hover e profundidade) */
+    --hm-wisteria-deep: #5B7FB9;
+    --hm-wisteria-soft: rgba(128, 161, 212, 0.14);
+    --hm-periwinkle-soft: rgba(192, 185, 221, 0.22);
+    --hm-aqua-deep: #4AA8A7;
+    --hm-aqua-soft: rgba(117, 201, 200, 0.18);
+    /* Superfícies e Tipografia */
+    --hm-surface: #FFFFFF;
+    --hm-surface-alt: #FAF8F2;
+    --hm-ink: #1D2230;
+    --hm-ink-secondary: #434B5E;
+    --hm-muted: #666F82;
+    /* Gradientes Assinatura */
+    --hm-gradient-hero: linear-gradient(125deg, #5D82BD 0%, #80A1D4 36%, #B4AAD6 70%, #63BCBB 100%);
+    --hm-gradient-header: linear-gradient(135deg, #6E91C9 0%, #9E98CC 55%, #75C9C8 100%);
+    --hm-gradient-btn: linear-gradient(135deg, #7496CE 0%, #80A1D4 50%, #68B8B7 100%);
+    --hm-gradient-subtle: linear-gradient(180deg, rgba(192, 185, 221, 0.16) 0%, rgba(247, 244, 234, 0) 100%);
+    /* Sombras e Raios */
+    --hm-shadow-xs: 0 2px 6px rgba(29, 34, 48, 0.04);
+    --hm-shadow-sm: 0 8px 24px rgba(91, 127, 185, 0.09);
+    --hm-shadow-md: 0 16px 40px rgba(91, 127, 185, 0.15);
+    --hm-shadow-lg: 0 24px 60px rgba(91, 127, 185, 0.22);
+    --hm-radius-sm: 10px;
+    --hm-radius-md: 16px;
+    --hm-radius-lg: 24px;
+    --hm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Base e Scrollbar Personalizada */
 html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    font-size: 15px;
+    scroll-behavior: smooth;
+    min-height: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    margin: 0 !important;
+    background-color: var(--hm-floral);
+    background-image: radial-gradient(circle at 12% 8%, rgba(192, 185, 221, 0.24) 0%, transparent 38%), radial-gradient(circle at 88% 18%, rgba(117, 201, 200, 0.18) 0%, transparent 35%), radial-gradient(circle at 50% 90%, rgba(128, 161, 212, 0.12) 0%, transparent 45%);
+    background-attachment: fixed;
+    color: var(--hm-ink);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+    /* Garante que o conteúdo principal empurre o rodapé sempre para o final real da página */
+    body > .container,
+    body > .container-fluid,
+    main {
+        flex: 1 0 auto;
+    }
+
+h1, h2, h3, h4, h5, h6, .navbar-brand {
+    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--hm-ink);
+    letter-spacing: -0.025em;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+::selection {
+    background-color: var(--hm-periwinkle);
+    color: var(--hm-ink);
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--hm-floral);
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--hm-periwinkle), var(--hm-wisteria));
+    border-radius: 999px;
+    border: 2px solid var(--hm-floral);
+}
+
+/* Barra de Progresso no Topo ao Rolar */
+#hm-scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0%;
+    height: 3.5px;
+    background: linear-gradient(90deg, var(--hm-wisteria-deep), var(--hm-periwinkle), var(--hm-aqua));
+    z-index: 9999;
+    transition: width 0.08s linear;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   NAVBAR GLASSMORPHISM
+   ========================================================================== */
+header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+}
+
+.navbar {
+    background-color: rgba(255, 255, 255, 0.84) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(222, 217, 226, 0.85) !important;
+    box-shadow: 0 2px 12px rgba(29, 34, 48, 0.03) !important;
+    padding: 0.75rem 0;
+    transition: background-color 0.3s ease, box-shadow 0.3s ease, padding 0.3s ease;
+}
+
+    .navbar.navbar-scrolled {
+        background-color: rgba(255, 255, 255, 0.96) !important;
+        box-shadow: 0 10px 30px rgba(91, 127, 185, 0.12) !important;
+        padding: 0.55rem 0;
+    }
+
+.navbar-brand {
+    font-weight: 800;
+    font-size: 1.2rem;
+    background: linear-gradient(120deg, var(--hm-ink) 35%, var(--hm-wisteria-deep) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.navbar .nav-link {
+    color: var(--hm-ink-secondary) !important;
+    font-weight: 500;
+    font-size: 0.93rem;
+    padding: 0.45rem 0.85rem !important;
+    border-radius: 10px;
+    transition: all 0.2s var(--hm-ease);
+}
+
+    .navbar .nav-link:hover,
+    .navbar .nav-link.active {
+        color: var(--hm-wisteria-deep) !important;
+        background-color: var(--hm-wisteria-soft);
+    }
+
+/* ==========================================================================
+   HERO COM DEGRADÊ VIVO E PRÉVIA DA AGENDA
+   ========================================================================== */
+.hm-hero {
+    position: relative;
+    border-radius: var(--hm-radius-lg);
+    background: var(--hm-gradient-hero);
+    background-size: 180% 180%;
+    animation: hmGradientFlow 14s ease infinite;
+    color: #FFFFFF;
+    box-shadow: var(--hm-shadow-lg);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+@keyframes hmGradientFlow {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+.hm-hero::before,
+.hm-hero::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(45px);
+}
+
+.hm-hero::before {
+    width: 340px;
+    height: 340px;
+    top: -110px;
+    right: -60px;
+    background: rgba(247, 244, 234, 0.28);
+    animation: hmFloatOrb 9s ease-in-out infinite;
+}
+
+.hm-hero::after {
+    width: 280px;
+    height: 280px;
+    bottom: -100px;
+    left: -50px;
+    background: rgba(117, 201, 200, 0.35);
+    animation: hmFloatOrb 11s ease-in-out infinite reverse;
+}
+
+@keyframes hmFloatOrb {
+    0%, 100% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate(18px, -16px) scale(1.06);
+    }
+}
+
+.hm-hero-content {
+    position: relative;
+    z-index: 2;
+}
+
+.hm-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.38rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    backdrop-filter: blur(8px);
+    color: #FFFFFF;
+}
+
+.hm-eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--hm-floral);
+    box-shadow: 0 0 0 4px rgba(247, 244, 234, 0.28);
+}
+
+/* Mockup de Agenda no Hero */
+.hm-preview-window {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(16px);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 20px 50px rgba(29, 34, 48, 0.22);
+    color: var(--hm-ink);
+    overflow: hidden;
+    transition: transform 0.4s var(--hm-ease);
+}
+
+    .hm-preview-window:hover {
+        transform: translateY(-4px);
+    }
+
+.hm-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1.15rem;
+    background: var(--hm-surface-alt);
+    border-bottom: 1px solid var(--hm-lavender);
+}
+
+.hm-window-dots {
+    display: flex;
+    gap: 6px;
+}
+
+    .hm-window-dots span {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+    }
+
+.hm-preview-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    background: #FFFFFF;
+    border: 1px solid var(--hm-lavender);
+    transition: transform 0.22s var(--hm-ease), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+    .hm-preview-item:hover {
+        transform: translateX(4px);
+        border-color: var(--hm-wisteria);
+        box-shadow: var(--hm-shadow-xs);
+    }
+
+.hm-time-pill {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.35rem 0.65rem;
+    border-radius: 8px;
+    background: var(--hm-floral);
+    color: var(--hm-wisteria-deep);
+    border: 1px solid var(--hm-lavender);
+    white-space: nowrap;
+}
+
+.hm-status-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.hm-status-confirmado {
+    background: var(--hm-aqua-soft);
+    color: #1F6E6D;
+}
+
+.hm-status-pendente {
+    background: var(--hm-periwinkle-soft);
+    color: #4E437A;
+}
+
+/* ==========================================================================
+   CARDS, BENTO GRID E SEÇÕES
+   ========================================================================== */
+.hm-section {
+    padding: 3.25rem 0;
+}
+
+.hm-section-label {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--hm-wisteria-deep);
+    background: var(--hm-wisteria-soft);
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    margin-bottom: 0.75rem;
+}
+
+.card,
+.agendamento-card {
+    background-color: var(--hm-surface);
+    border: 1px solid var(--hm-lavender);
+    border-radius: var(--hm-radius-md);
+    box-shadow: var(--hm-shadow-sm);
+    overflow: hidden;
+    transition: transform 0.32s var(--hm-ease), box-shadow 0.32s var(--hm-ease), border-color 0.32s ease;
+}
+
+.hm-card-interactive:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--hm-shadow-md);
+    border-color: var(--hm-periwinkle);
+}
+
+.card-header {
+    background: var(--hm-gradient-header);
+    color: #FFFFFF;
+    border-bottom: none;
+    font-weight: 600;
+    padding: 1.05rem 1.4rem;
+}
+
+.hm-icon-box {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.1rem;
+    flex-shrink: 0;
+}
+
+.hm-icon-wisteria {
+    background: var(--hm-wisteria-soft);
+    color: var(--hm-wisteria-deep);
+}
+
+.hm-icon-periwinkle {
+    background: var(--hm-periwinkle-soft);
+    color: #5C4E91;
+}
+
+.hm-icon-aqua {
+    background: var(--hm-aqua-soft);
+    color: #217372;
+}
+
+.hm-icon-lavender {
+    background: var(--hm-lavender);
+    color: var(--hm-ink);
+}
+
+/* Barra de Métricas */
+.hm-stats-strip {
+    background: var(--hm-surface);
+    border: 1px solid var(--hm-lavender);
+    border-radius: var(--hm-radius-md);
+    box-shadow: var(--hm-shadow-sm);
+    padding: 1.75rem 1.25rem;
+}
+
+.hm-stat-number {
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--hm-wisteria-deep), var(--hm-aqua-deep));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Linha do Tempo (Como Funciona) */
+.hm-timeline {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+    .hm-timeline::before {
+        content: "";
+        position: absolute;
+        left: 21px;
+        top: 24px;
+        bottom: 24px;
+        width: 2px;
+        background: linear-gradient(180deg, var(--hm-wisteria), var(--hm-periwinkle), var(--hm-aqua));
+        opacity: 0.55;
+    }
+
+.hm-step {
+    position: relative;
+    display: flex;
+    gap: 1.15rem;
+    align-items: flex-start;
+    padding: 1.25rem 1.35rem;
+    background: var(--hm-surface-alt);
+    border: 1px solid var(--hm-lavender);
+    border-radius: 14px;
+    transition: transform 0.28s var(--hm-ease), background-color 0.28s ease, border-color 0.28s ease;
+}
+
+    .hm-step:hover {
+        transform: translateX(6px);
+        background: var(--hm-surface);
+        border-color: var(--hm-wisteria);
+    }
+
+.hm-step-badge {
+    position: relative;
+    z-index: 2;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #FFFFFF;
+    flex-shrink: 0;
+    box-shadow: 0 6px 14px rgba(91, 127, 185, 0.22);
+}
+
+/* Painel de Arquitetura e Segurança */
+.hm-tech-panel {
+    background: linear-gradient(145deg, #FFFFFF 0%, #FAF8F2 100%);
+    border: 1px solid var(--hm-lavender);
+    border-radius: var(--hm-radius-lg);
+    box-shadow: var(--hm-shadow-sm);
+}
+
+.hm-check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 12px;
+    background: var(--hm-surface);
+    border: 1px solid rgba(222, 217, 226, 0.75);
+}
+
+.hm-check-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--hm-aqua-soft);
+    color: #1F6E6D;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+/* FAQ Accordion Personalizado */
+.hm-accordion .accordion-item {
+    background: var(--hm-surface);
+    border: 1px solid var(--hm-lavender);
+    border-radius: 14px !important;
+    margin-bottom: 0.85rem;
+    overflow: hidden;
+    box-shadow: var(--hm-shadow-xs);
+}
+
+.hm-accordion .accordion-button {
+    background: var(--hm-surface);
+    color: var(--hm-ink);
+    font-weight: 600;
+    padding: 1.15rem 1.35rem;
+    box-shadow: none !important;
+}
+
+    .hm-accordion .accordion-button:not(.collapsed) {
+        background: linear-gradient(90deg, rgba(128, 161, 212, 0.1), rgba(117, 201, 200, 0.08));
+        color: var(--hm-wisteria-deep);
+    }
+
+.hm-accordion .accordion-body {
+    color: var(--hm-muted);
+    padding: 0.95rem 1.35rem 1.25rem;
+    border-top: 1px solid rgba(222, 217, 226, 0.55);
+}
+
+/* CTA Final */
+.hm-cta-banner {
+    background: var(--hm-gradient-hero);
+    background-size: 160% 160%;
+    animation: hmGradientFlow 12s ease infinite;
+    border-radius: var(--hm-radius-lg);
+    color: #FFFFFF;
+    box-shadow: var(--hm-shadow-md);
+    position: relative;
+    overflow: hidden;
+}
+
+/* ==========================================================================
+   BOTÕES, FORMULÁRIOS, TABELAS E ALERTAS (GLOBAL PARA TODAS AS VIEWS)
+   ========================================================================== */
+.btn {
+    border-radius: var(--hm-radius-sm);
+    font-weight: 600;
+    font-size: 0.92rem;
+    padding: 0.58rem 1.2rem;
+    transition: transform 0.2s var(--hm-ease), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+    .btn:hover {
+        transform: translateY(-2px);
+    }
+
+    .btn:active {
+        transform: translateY(0);
+    }
+
+.btn-primary {
+    background: var(--hm-gradient-btn);
+    border: none;
+    color: #FFFFFF;
+    box-shadow: 0 6px 18px rgba(128, 161, 212, 0.34);
+}
+
+    .btn-primary:hover,
+    .btn-primary:focus {
+        background: linear-gradient(135deg, #5F84C0 0%, #6D91CC 55%, #55AAA9 100%);
+        color: #FFFFFF;
+        box-shadow: 0 10px 24px rgba(128, 161, 212, 0.45);
+    }
+
+.btn-success {
+    background-color: var(--hm-aqua);
+    border-color: var(--hm-aqua);
+    color: var(--hm-ink);
+    box-shadow: 0 6px 16px rgba(117, 201, 200, 0.3);
+}
+
+    .btn-success:hover,
+    .btn-success:focus {
+        background-color: var(--hm-aqua-deep);
+        border-color: var(--hm-aqua-deep);
+        color: #FFFFFF;
+    }
+
+.btn-outline-primary {
+    color: var(--hm-wisteria-deep);
+    border: 1.5px solid var(--hm-wisteria);
+    background: transparent;
+}
+
+    .btn-outline-primary:hover {
+        background-color: var(--hm-wisteria);
+        border-color: var(--hm-wisteria);
+        color: #FFFFFF;
+    }
+
+.btn-outline-secondary {
+    color: var(--hm-ink-secondary);
+    border: 1.5px solid var(--hm-lavender);
+    background: var(--hm-surface);
+}
+
+    .btn-outline-secondary:hover {
+        background-color: var(--hm-floral);
+        border-color: var(--hm-periwinkle);
+        color: var(--hm-ink);
+    }
+
+.btn-hm-glass {
+    background: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(8px);
+}
+
+    .btn-hm-glass:hover {
+        background: rgba(255, 255, 255, 0.28);
+        color: #FFFFFF;
+    }
+
+/* Formulários (Login, Cadastro, Criar/Editar Agendamento) */
+.form-label {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--hm-ink-secondary);
+    margin-bottom: 0.4rem;
+}
+
+.form-control,
+.form-select {
+    background-color: var(--hm-surface);
+    border: 1.5px solid var(--hm-lavender);
+    border-radius: var(--hm-radius-sm);
+    color: var(--hm-ink);
+    padding: 0.65rem 0.95rem;
+    font-size: 0.94rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+    .form-control:hover,
+    .form-select:hover {
+        border-color: var(--hm-periwinkle);
+    }
+
+    .form-control:focus,
+    .form-select:focus,
+    .form-check-input:focus {
+        border-color: var(--hm-wisteria);
+        box-shadow: 0 0 0 4px rgba(128, 161, 212, 0.22);
+        background-color: #FFFFFF;
+    }
+
+.form-check-input:checked {
+    background-color: var(--hm-wisteria);
+    border-color: var(--hm-wisteria);
+}
+
+/* Tabelas (CRUD Agendamentos) */
+.table {
+    margin-bottom: 0;
+    color: var(--hm-ink);
+    vertical-align: middle;
+}
+
+    .table thead th {
+        background: linear-gradient(90deg, #FAF8F2, #F5F2F8);
+        color: var(--hm-muted);
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        border-bottom: 1.5px solid var(--hm-lavender);
+        padding: 0.95rem 1.1rem;
+    }
+
+    .table tbody td {
+        padding: 0.95rem 1.1rem;
+        border-bottom: 1px solid rgba(222, 217, 226, 0.65);
+    }
+
+    .table tbody tr {
+        transition: background-color 0.18s ease;
+    }
+
+        .table tbody tr:hover {
+            background-color: rgba(192, 185, 221, 0.14);
+        }
+
+/* Alertas e Links */
+.alert {
+    border-radius: 12px;
+    border-width: 1px;
+}
+
+a {
+    color: var(--hm-wisteria-deep);
+    text-decoration: none;
+    transition: color 0.18s ease;
+}
+
+    a:hover {
+        color: var(--hm-ink);
+    }
+
+.text-muted {
+    color: var(--hm-muted) !important;
+}
+
+/* ==========================================================================
+   RODAPÉ (SOBRESCREVE O POSITION: ABSOLUTE DO _Layout.cshtml.css)
+   ========================================================================== */
+footer.footer,
+.footer {
+    position: static !important;
+    bottom: auto !important;
+    flex-shrink: 0;
+    width: 100%;
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--hm-lavender) !important;
+    color: var(--hm-muted);
+    font-size: 0.86rem;
+    line-height: 1.5 !important;
+    white-space: normal !important;
+    padding: 1.25rem 0;
+    margin-top: auto;
+}
+
+/* ==========================================================================
+   ANIMAÇÕES DE SCROLL REVEAL (4 DIREÇÕES + CASCATA)
+   ========================================================================== */
+.reveal,
+.reveal-left,
+.reveal-right,
+.reveal-scale {
+    opacity: 0;
+    transition: opacity 0.8s var(--hm-ease), transform 0.8s var(--hm-ease);
+    will-change: opacity, transform;
+}
+
+.reveal {
+    transform: translateY(34px);
+}
+
+.reveal-left {
+    transform: translateX(-34px);
+}
+
+.reveal-right {
+    transform: translateX(34px);
+}
+
+.reveal-scale {
+    transform: scale(0.95) translateY(18px);
+}
+
+    .reveal.is-visible,
+    .reveal-left.is-visible,
+    .reveal-right.is-visible,
+    .reveal-scale.is-visible {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+
+.reveal-delay-1 {
+    transition-delay: 0.08s;
+}
+
+.reveal-delay-2 {
+    transition-delay: 0.16s;
+}
+
+.reveal-delay-3 {
+    transition-delay: 0.24s;
+}
+
+.reveal-delay-4 {
+    transition-delay: 0.32s;
+}
+
+/* Acessibilidade: respeita usuários que desativam animações no sistema */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .hm-hero, .hm-hero::before, .hm-hero::after, .hm-cta-banner {
+        animation: none !important;
+    }
+
+    .reveal, .reveal-left, .reveal-right, .reveal-scale {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
 }
