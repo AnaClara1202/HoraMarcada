@@ -1,6 +1,502 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Política de Privacidade e Proteção de Dados";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="container py-4">
+
+    <!-- 1. CABEÇALHO PRINCIPAL COM DEGRADÊ OFICIAL -->
+    <section class="hm-hero p-4 p-md-5 mb-5 reveal-scale">
+        <div class="hm-hero-content row align-items-center g-4 g-lg-5">
+            <div class="col-lg-8">
+                <span class="hm-eyebrow mb-3">
+                    <span class="hm-eyebrow-dot"></span>
+                    Governança de Dados & Conformidade LGPD
+                </span>
+
+                <h1 class="display-5 fw-bold text-white mb-3">
+                    Política de Privacidade do HoraMarcada
+                </h1>
+
+                <p class="lead mb-4" style="color: rgba(255, 255, 255, 0.93); max-width: 650px;">
+                    Este documento estabelece de forma clara, transparente e objetiva como o <strong>HoraMarcada</strong> coleta, utiliza, armazena, protege e elimina dados pessoais em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 align-items-center">
+                    <a href="#sec-dados-coletados" class="btn btn-light px-4" style="color: var(--hm-ink);">
+                        Explorar Diretrizes
+                    </a>
+                    <a href="#sec-direitos-lgpd" class="btn btn-hm-glass px-4">
+                        Seus Direitos na LGPD
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="hm-preview-window">
+                    <div class="hm-preview-bar">
+                        <div class="hm-window-dots">
+                            <span style="background: #DED9E2;"></span>
+                            <span style="background: #C0B9DD;"></span>
+                            <span style="background: #75C9C8;"></span>
+                        </div>
+                        <span class="small fw-semibold text-muted">Ficha de Conformidade</span>
+                        <span class="hm-status-pill hm-status-confirmado">Ativa</span>
+                    </div>
+
+                    <div class="p-3 d-flex flex-column gap-2 small">
+                        <div class="d-flex justify-content-between py-1" style="border-bottom: 1px dashed var(--hm-lavender);">
+                            <span class="text-muted">Base Legal Principal</span>
+                            <strong class="text-end">Execução de serviço / Consentimento</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-1" style="border-bottom: 1px dashed var(--hm-lavender);">
+                            <span class="text-muted">Hash de Senhas</span>
+                            <strong>PasswordHasher (Salt)</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-1" style="border-bottom: 1px dashed var(--hm-lavender);">
+                            <span class="text-muted">Cookies de Rastreio</span>
+                            <span class="hm-status-pill hm-status-confirmado">Nenhum</span>
+                        </div>
+                        <div class="d-flex justify-content-between pt-1">
+                            <span class="text-muted">Vigência</span>
+                            <strong style="color: var(--hm-wisteria-deep);">Novembro / 2026</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. PILARES ESSENCIAIS DE PRIVACIDADE -->
+    <section class="mb-5">
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3 reveal reveal-delay-1">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-wisteria);">
+                    <div class="hm-icon-box hm-icon-wisteria">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                    </div>
+                    <h6 class="fw-bold mb-2">Minimização de Dados</h6>
+                    <p class="text-muted small mb-0">
+                        Solicitamos apenas as informações necessárias para cadastrar sua conta, manter a segurança e registrar agendamentos.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3 reveal reveal-delay-2">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-periwinkle);">
+                    <div class="hm-icon-box hm-icon-periwinkle">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </div>
+                    <h6 class="fw-bold mb-2">Senhas Criptografadas</h6>
+                    <p class="text-muted small mb-0">
+                        Credenciais nunca ficam legíveis no banco de dados; a verificação ocorre exclusivamente via hash criptográfico.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3 reveal reveal-delay-3">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-aqua);">
+                    <div class="hm-icon-box hm-icon-aqua">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                        </svg>
+                    </div>
+                    <h6 class="fw-bold mb-2">Zero Venda de Dados</h6>
+                    <p class="text-muted small mb-0">
+                        Não vendemos, alugamos ou cedemos dados cadastrais e históricos de atendimento para campanhas publicitárias externas.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3 reveal reveal-delay-4">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-lavender);">
+                    <div class="hm-icon-box hm-icon-lavender">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <h6 class="fw-bold mb-2">Controle do Titular</h6>
+                    <p class="text-muted small mb-0">
+                        Você pode consultar, atualizar ou solicitar a remoção de seus dados, além de encerrar sua sessão a qualquer hora.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. CORPO PRINCIPAL + NAVEGAÇÃO LATERAL -->
+    <div class="row g-4 align-items-start">
+
+        <!-- Coluna Esquerda: Seções Completas -->
+        <div class="col-lg-8 d-flex flex-column gap-4">
+
+            <!-- Seção 1: Dados Coletados -->
+            <section id="sec-dados-coletados" class="card p-4 p-md-5 reveal">
+                <span class="hm-section-label">Seção 01 • Categorias de Dados</span>
+                <h2 class="fw-bold mb-3">Quais dados pessoais são tratados na plataforma</h2>
+                <p class="text-muted mb-4">
+                    A coleta ocorre de forma direta quando você cria sua conta, atualiza seu perfil ou registra um agendamento no sistema. Os dados agrupam-se nas seguintes categorias:
+                </p>
+
+                <div class="table-responsive rounded-3 border" style="border-color: var(--hm-lavender) !important;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Categoria</th>
+                                <th>Exemplos de Dados</th>
+                                <th>Finalidade Principal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Conta e Acesso</strong></td>
+                                <td class="text-muted small">E-mail, identificador de usuário e senha (armazenada como hash).</td>
+                                <td class="small">Autenticação, controle de sessão e segurança da conta.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Identificação Civil</strong></td>
+                                <td class="text-muted small">Nome completo e CPF (validados com unicidade no banco).</td>
+                                <td class="small">Identificação inequívoca do titular e prevenção a duplicidades.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Contato e Endereço</strong></td>
+                                <td class="text-muted small">Telefones, meios de contato e dados de localização/endereço.</td>
+                                <td class="small">Comunicação sobre agendamentos e identificação do local de atendimento.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Dependentes (Filiados)</strong></td>
+                                <td class="text-muted small">Dados básicos de dependentes ou vinculados ao cadastro principal.</td>
+                                <td class="small">Permitir marcação e acompanhamento de atendimentos vinculados.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Agendamentos e Valores</strong></td>
+                                <td class="text-muted small">Data, hora, profissional, serviço, local, valor e taxas associadas.</td>
+                                <td class="small">Organização da agenda, prestação do serviço e controle financeiro.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Seção 2: Bases Legais e Finalidades -->
+            <section id="sec-finalidades" class="card p-4 p-md-5 reveal">
+                <span class="hm-section-label">Seção 02 • Finalidade e Bases Legais</span>
+                <h2 class="fw-bold mb-3">Como e por que utilizamos as informações</h2>
+                <p class="text-muted mb-4">
+                    Todo tratamento de dados no <strong>HoraMarcada</strong> possui propósito legítimo, específico e informado ao titular, alinhado às hipóteses previstas na Lei nº 13.709/2018:
+                </p>
+
+                <div class="hm-timeline">
+                    <div class="hm-step reveal reveal-delay-1">
+                        <div class="hm-step-badge" style="background: var(--hm-wisteria);">01</div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Execução do Serviço e Gestão da Agenda</h6>
+                            <p class="text-muted small mb-0">
+                                Viabilizar o cadastro de clientes, profissionais, locais, serviços, datas, horários e valores, permitindo criar, consultar, alterar ou cancelar atendimentos com precisão.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="hm-step reveal reveal-delay-2">
+                        <div class="hm-step-badge" style="background: var(--hm-periwinkle); color: var(--hm-ink);">02</div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Segurança, Integridade e Prevenção a Fraudes</h6>
+                            <p class="text-muted small mb-0">
+                                Verificar credenciais de acesso, impor restrições de rota por autenticação, validar campos obrigatórios e impedir cadastros duplicados de CPF ou e-mail.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="hm-step reveal reveal-delay-3">
+                        <div class="hm-step-badge" style="background: var(--hm-aqua); color: var(--hm-ink);">03</div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Cumprimento Legal e Exercício Regular de Direitos</h6>
+                            <p class="text-muted small mb-0">
+                                Manter registros íntegros de operações e atendimentos quando exigido por obrigação legal, regulatória ou para resguardar direitos em eventuais disputas.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Seção 3: Cookies e Tecnologias de Sessão -->
+            <section id="sec-cookies" class="card p-4 p-md-5 reveal">
+                <span class="hm-section-label">Seção 03 • Cookies e Sessão</span>
+                <h2 class="fw-bold mb-3">Uso de cookies estritamente necessários</h2>
+                <p class="text-muted mb-4">
+                    O sistema utiliza recursos padrão de navegador para manter sua sessão ativa e proteger suas requisições contra ataques comuns na web:
+                </p>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="hm-check-item h-100">
+                            <span class="hm-check-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            </span>
+                            <div>
+                                <strong class="d-block small">Cookie de Autenticação (HttpOnly)</strong>
+                                <span class="text-muted" style="font-size: 0.8rem;">Mantém o usuário autenticado após o login e impede que scripts maliciosos no navegador acessem o cookie via JavaScript.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="hm-check-item h-100">
+                            <span class="hm-check-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            </span>
+                            <div>
+                                <strong class="d-block small">Proteção Antifalsificação (CSRF)</strong>
+                                <span class="text-muted" style="font-size: 0.8rem;">Garante que envios de formulários (como login, cadastro e ações de agendamento) sejam originados legitimamente na aplicação.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 mt-4" style="background-color: var(--hm-floral); border-left: 4px solid var(--hm-aqua);">
+                    <strong class="d-block small mb-1">Sem rastreamento invasivo</strong>
+                    <span class="text-muted small">
+                        Você pode gerenciar ou limpar os cookies do navegador a qualquer momento nas configurações locais; ao remover o cookie de sessão, será necessário realizar novo login para acessar áreas protegidas.
+                    </span>
+                </div>
+            </section>
+
+            <!-- Seção 4: Segurança da Informação -->
+            <section id="sec-seguranca" class="card p-4 p-md-5 reveal">
+                <span class="hm-section-label">Seção 04 • Segurança Técnica</span>
+                <h2 class="fw-bold mb-3">Controles aplicados para proteger seus dados</h2>
+                <p class="text-muted mb-4">
+                    A arquitetura do <strong>HoraMarcada</strong> combina boas práticas de desenvolvimento em ASP.NET Core MVC e persistência relacional estruturada:
+                </p>
+
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3 h-100" style="background: var(--hm-surface-alt); border: 1px solid var(--hm-lavender);">
+                            <div class="fw-semibold small mb-1" style="color: var(--hm-wisteria-deep);">Hash Seguro de Senhas</div>
+                            <p class="text-muted small mb-0">
+                                As senhas passam pelo <code>PasswordHasher</code> com geração aleatória de <em>salt</em>, tornando inviável a reversão direta mesmo em caso de acesso ao banco.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3 h-100" style="background: var(--hm-surface-alt); border: 1px solid var(--hm-lavender);">
+                            <div class="fw-semibold small mb-1" style="color: var(--hm-wisteria-deep);">Consultas Parametrizadas</div>
+                            <p class="text-muted small mb-0">
+                                O acesso a dados via Entity Framework Core utiliza comandos parametrizados e tipagem forte, reduzindo o risco de injeção de SQL.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3 h-100" style="background: var(--hm-surface-alt); border: 1px solid var(--hm-lavender);">
+                            <div class="fw-semibold small mb-1" style="color: var(--hm-wisteria-deep);">Controle de Autorização</div>
+                            <p class="text-muted small mb-0">
+                                Rotas restritas exigem sessão válida e redirecionam visitantes não autenticados para a tela de login ou exibem aviso de acesso negado.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3 h-100" style="background: var(--hm-surface-alt); border: 1px solid var(--hm-lavender);">
+                            <div class="fw-semibold small mb-1" style="color: var(--hm-wisteria-deep);">Separação de Configuração</div>
+                            <p class="text-muted small mb-0">
+                                Parâmetros de ambiente e credenciais locais podem ser isolados fora do código-fonte e revisados antes de cada publicação.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Seção 5: Compartilhamento, Retenção e Exclusão -->
+            <section id="sec-retencao" class="card p-4 p-md-5 reveal">
+                <span class="hm-section-label">Seção 05 • Compartilhamento e Retenção</span>
+                <h2 class="fw-bold mb-3">Compartilhamento, tempo de guarda e eliminação</h2>
+
+                <div class="d-flex flex-column gap-3 text-muted small" style="line-height: 1.75;">
+                    <p class="mb-0">
+                        <strong style="color: var(--hm-ink);">Compartilhamento com terceiros:</strong> os dados permanecem no ambiente da aplicação e do banco de dados associado. O compartilhamento externo somente ocorre quando indispensável à operação técnica da infraestrutura, mediante ordem judicial ou requisição de autoridade competente nos termos da lei.
+                    </p>
+                    <p class="mb-0">
+                        <strong style="color: var(--hm-ink);">Prazo de retenção:</strong> mantemos seus dados cadastrais e registros de agendamento enquanto sua conta estiver ativa ou enquanto forem necessários para as finalidades descritas nesta política, para prestação de contas e para cumprimento de obrigações legais.
+                    </p>
+                    <p class="mb-0">
+                        <strong style="color: var(--hm-ink);">Eliminação e exclusão:</strong> registros de agendamento podem ser removidos no gerenciamento da agenda, e solicitações de exclusão de conta ou dados pessoais são avaliadas observando prazos legais de guarda obrigatória.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Seção 6: Direitos do Titular (LGPD) -->
+            <section id="sec-direitos-lgpd" class="card p-4 p-md-5 reveal">
+                <span class="hm-section-label">Seção 06 • Direitos do Titular</span>
+                <h2 class="fw-bold mb-3">Seus direitos garantidos pela LGPD</h2>
+                <p class="text-muted mb-4">
+                    Nos termos do artigo 18 da Lei nº 13.709/2018, você pode exercer a qualquer momento os seguintes direitos em relação aos seus dados pessoais:
+                </p>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="hm-check-item h-100">
+                            <span class="hm-check-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            </span>
+                            <div>
+                                <strong class="d-block small">Confirmação e Acesso</strong>
+                                <span class="text-muted" style="font-size: 0.8rem;">Confirmar a existência de tratamento e acessar os dados vinculados ao seu cadastro.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="hm-check-item h-100">
+                            <span class="hm-check-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            </span>
+                            <div>
+                                <strong class="d-block small">Correção de Dados</strong>
+                                <span class="text-muted" style="font-size: 0.8rem;">Solicitar a correção de informações incompletas, inexatas ou desatualizadas.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="hm-check-item h-100">
+                            <span class="hm-check-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            </span>
+                            <div>
+                                <strong class="d-block small">Anonimização, Bloqueio ou Eliminação</strong>
+                                <span class="text-muted" style="font-size: 0.8rem;">Requerer o tratamento adequado de dados desnecessários, excessivos ou tratados em desconformidade.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="hm-check-item h-100">
+                            <span class="hm-check-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            </span>
+                            <div>
+                                <strong class="d-block small">Informação e Revogação</strong>
+                                <span class="text-muted" style="font-size: 0.8rem;">Obter informações sobre compartilhamento e revogar consentimentos ou encerrar sua sessão quando aplicável.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Seção 7: Dúvidas Frequentes sobre Privacidade -->
+            <section id="sec-faq-privacidade" class="card p-4 p-md-5 reveal">
+                <span class="hm-section-label">Seção 07 • Perguntas Frequentes</span>
+                <h2 class="fw-bold mb-3">Dúvidas comuns sobre privacidade e conta</h2>
+
+                <div class="accordion hm-accordion" id="hmPrivacyFaq">
+                    <div class="accordion-item">
+                        <h3 class="accordion-header" id="pFaqHeadingOne">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#pFaqOne" aria-expanded="true" aria-controls="pFaqOne">
+                                Os administradores do sistema conseguem ver minha senha?
+                            </button>
+                        </h3>
+                        <div id="pFaqOne" class="accordion-collapse collapse show" aria-labelledby="pFaqHeadingOne" data-bs-parent="#hmPrivacyFaq">
+                            <div class="accordion-body">
+                                Não. O sistema não salva senhas em texto aberto; apenas o hash gerado pelo <code>PasswordHasher</code> é armazenado, o que impede a leitura da senha original.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header" id="pFaqHeadingTwo">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#pFaqTwo" aria-expanded="false" aria-controls="pFaqTwo">
+                                Por que o sistema exige CPF ou e-mail únicos no cadastro?
+                            </button>
+                        </h3>
+                        <div id="pFaqTwo" class="accordion-collapse collapse" aria-labelledby="pFaqHeadingTwo" data-bs-parent="#hmPrivacyFaq">
+                            <div class="accordion-body">
+                                A restrição de unicidade evita a criação de múltiplas contas conflitantes para a mesma pessoa ou endereço de e-mail, preservando a integridade do histórico de agendamentos.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h3 class="accordion-header" id="pFaqHeadingThree">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#pFaqThree" aria-expanded="false" aria-controls="pFaqThree">
+                                Esta Política de Privacidade pode ser atualizada?
+                            </button>
+                        </h3>
+                        <div id="pFaqThree" class="accordion-collapse collapse" aria-labelledby="pFaqHeadingThree" data-bs-parent="#hmPrivacyFaq">
+                            <div class="accordion-body">
+                                Sim. Sempre que houver evolução relevante nas funcionalidades, na arquitetura de dados ou nos requisitos legais, este documento será atualizado com a nova data de vigência.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- Coluna Direita: Índice Rápido e Ações -->
+        <div class="col-lg-4 d-flex flex-column gap-4" style="position: sticky; top: 5.5rem;">
+            <aside class="card p-4 reveal-right">
+                <span class="hm-section-label">Navegação Rápida</span>
+                <h5 class="fw-bold mb-3">Nesta página</h5>
+                <nav class="d-flex flex-column gap-2 small">
+                    <a href="#sec-dados-coletados" class="p-2 rounded-2" style="background: var(--hm-surface-alt);">01. Quais dados são tratados</a>
+                    <a href="#sec-finalidades" class="p-2 rounded-2" style="background: var(--hm-surface-alt);">02. Finalidade e bases legais</a>
+                    <a href="#sec-cookies" class="p-2 rounded-2" style="background: var(--hm-surface-alt);">03. Cookies e sessão</a>
+                    <a href="#sec-seguranca" class="p-2 rounded-2" style="background: var(--hm-surface-alt);">04. Segurança técnica</a>
+                    <a href="#sec-retencao" class="p-2 rounded-2" style="background: var(--hm-surface-alt);">05. Compartilhamento e retenção</a>
+                    <a href="#sec-direitos-lgpd" class="p-2 rounded-2" style="background: var(--hm-surface-alt);">06. Direitos do titular (LGPD)</a>
+                    <a href="#sec-faq-privacidade" class="p-2 rounded-2" style="background: var(--hm-surface-alt);">07. Perguntas frequentes</a>
+                </nav>
+            </aside>
+
+            <aside class="hm-tech-panel p-4 reveal-right reveal-delay-1">
+                <h6 class="fw-bold mb-2">Gerenciar Conta e Agenda</h6>
+                <p class="text-muted small mb-3">
+                    Acesse sua área de agendamentos ou retorne à página inicial a qualquer momento.
+                </p>
+                <div class="d-grid gap-2">
+                    <a asp-controller="Agendamento" asp-action="Index" class="btn btn-primary">
+                        Acessar Agendamentos
+                    </a>
+                    @if (User.Identity == null || !User.Identity.IsAuthenticated)
+                    {
+                        <a asp-controller="Conta" asp-action="Login" class="btn btn-outline-primary">
+                            Fazer Login
+                        </a>
+                    }
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                        Voltar ao Início
+                    </a>
+                </div>
+            </aside>
+        </div>
+
+    </div>
+
+    <!-- 4. BANNER FINAL -->
+    <section class="mt-5 mb-3 reveal-scale">
+        <div class="hm-cta-banner p-4 p-md-5 text-center">
+            <div class="position-relative" style="z-index: 2;">
+                <h2 class="fw-bold text-white mb-2">Privacidade clara para uma agenda confiável</h2>
+                <p class="mx-auto mb-4" style="max-width: 560px; color: rgba(255, 255, 255, 0.92);">
+                    Continue utilizando o HoraMarcada com transparência sobre seus dados e controle sobre seus horários.
+                </p>
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <a asp-controller="Agendamento" asp-action="Index" class="btn btn-light btn-lg px-4" style="color: var(--hm-ink);">
+                        Ir para Agendamentos
+                    </a>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-hm-glass btn-lg px-4">
+                        Página Inicial
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
