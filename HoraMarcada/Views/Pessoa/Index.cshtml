@@ -1,12 +1,14 @@
 ﻿@model IEnumerable<HoraMarcada.Models.Pessoa>
-<h1>Lista de Pessoa</h1>
+
+<h1>Lista de Pessoas</h1>
+
 <table class="table">
     <thead>
         <tr>
             <th>Nome</th>
             <th>Sobrenome</th>
             <th>CPF</th>
-            <th>DataNascimento</th>
+            <th>Data de Nascimento</th>
             <th>E-mail</th>
         </tr>
     </thead>
@@ -17,8 +19,8 @@
                 <td>@item.Nome</td>
                 <td>@item.Sobrenome</td>
                 <td>@item.CPF</td>
-                <td>@item.DataNascimento</td>
-                <td>@item.Usuario.Email</td>
+                <td>@item.DataNascimento.ToString("dd/MM/yyyy")</td>
+                <td>@item.Usuario?.Email</td>
             </tr>
         }
     </tbody>

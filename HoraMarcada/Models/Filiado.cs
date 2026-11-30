@@ -7,24 +7,25 @@ public class Filiado
 {
     public int Id { get; set; }
 
-    [Required(ErrorMessage = "Informe o nome.")]
-    [StringLength(60)]
+    [Required(ErrorMessage = "O nome é obrigatório.")]
+    [MaxLength(100)]
     public string Nome { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Informe o sobrenome.")]
-    [StringLength(100)]
+    [Required(ErrorMessage = "O sobrenome é obrigatório.")]
+    [MaxLength(150)]
     public string Sobrenome { get; set; } = string.Empty;
 
     [DataType(DataType.Date)]
     [Display(Name = "Data de nascimento")]
     public DateTime DataNascimento { get; set; }
 
-    // Opcional: criança pode não ter CPF
-    [StringLength(14)]
-    public string? CPF { get; set; }
+    [Required(ErrorMessage = "O CPF é obrigatório.")]
+    [MaxLength(14)]
+    public string CPF { get; set; } = string.Empty;
 
-    [StringLength(30)]
-    public string? Parentesco { get; set; }   // ex.: Filho(a), Cônjuge
+    [Required(ErrorMessage = "O responsável é obrigatório.")]
+    [MaxLength(150)]
+    public string Responsavel { get; set; } = string.Empty;
 
     // Cliente responsável (chave estrangeira para Pessoa)
     [Display(Name = "Responsável")]

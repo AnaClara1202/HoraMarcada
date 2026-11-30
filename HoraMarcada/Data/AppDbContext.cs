@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using HoraMarcada.Models;
 
 namespace HoraMarcada.Data
@@ -9,7 +9,6 @@ namespace HoraMarcada.Data
         {
         }
 
-        // Essa é a tabela que nascerá no MySQL
         public DbSet<Agendamento> Agendamentos { get; set; }
         public DbSet<Contato> Contatos { get; set; }
         public DbSet<Usuario> Usuarios { get; set; }
@@ -21,31 +20,106 @@ namespace HoraMarcada.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<Pessoa>(entity =>
+            modelBuilder.Entity<Usuario>(static entity =>
             {
-                entity.Property(p => p.Nome)
-                    .HasMaxLength(100)
-                    .IsRequired();
-
-                entity.Property(p => p.Sobrenome)
+                entity.Property(static u => u.Email)
                     .HasMaxLength(150)
                     .IsRequired();
 
-                entity.Property(p => p.CPF)
+                entity.HasIndex(static u => u.Email)
+                    .IsUnique();
+
+                entity.Property(static u => u.Senha)
+                    .HasMaxLength(255)
+                    .IsRequired();
+
+                entity.Property(static u => u.Status)
+                    .HasMaxLength(30)
+                    .IsRequired();
+            });
+
+            modelBuilder.Entity<Pessoa>(static entity =>
+            {
+                entity.Property(static p => p.Nome)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(static p => p.Sobrenome)
+                    .HasMaxLength(150)
+                    .IsRequired();
+
+                entity.Property(static p => p.CPF)
                     .HasMaxLength(14)
                     .IsRequired();
 
-                entity.HasIndex(p => p.CPF)
+                entity.HasIndex(static p => p.CPF)
                     .IsUnique();
 
-                entity.HasOne(p => p.Usuario)
-                    .WithOne(u => u.Pessoa)
-                    .HasForeignKey<Pessoa>(p => p.UsuarioId)
+                entity.HasOne(static p => p.Usuario)
+                    .WithOne(static u => u.Pessoa)
+                    .HasForeignKey<Pessoa>(static p => p.UsuarioId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
 
+            modelBuilder.Entity<Contato>(static entity =>
+            {
+                entity.Property(static c => c.Celular)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(static c => c.TelefoneFixo).HasMaxLength(20);
+                entity.Property(static c => c.Whatsapp).HasMaxLength(20);
+                entity.Property(static c => c.Comercial).HasMaxLength(20);
+
+                entity.HasOne(static c => c.Pessoa)
+                    .WithMany(static p => p.Contatos)
+                    .HasForeignKey(static c => c.PessoaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Filiado>(static entity =>
+            {
+                entity.Property(static f => f.Nome)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(static f => f.Sobrenome)
+                    .HasMaxLength(150)
+                    .IsRequired();
+
+                entity.Property(static f => f.CPF)
+                    .HasMaxLength(14)
+                    .IsRequired();
+
+                entity.HasIndex(static f => f.CPF)
+                    .IsUnique();
+
+                entity.Property(static f => f.Responsavel)
+                    .HasMaxLength(150)
+                    .IsRequired();
+
+                entity.HasOne(static f => f.Pessoa)
+                    .WithMany(static p => p.Filiados)
+                    .HasForeignKey(static f => f.PessoaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Agendamento>(static entity =>
+            {
+                entity.Property(static a => a.NomeCliente).HasMaxLength(150).IsRequired();
+                entity.Property(static a => a.Local).HasMaxLength(150).IsRequired();
+                entity.Property(static a => a.Profissional).HasMaxLength(150).IsRequired();
+                entity.Property(static a => a.TipoServico).HasMaxLength(150).IsRequired();
+
+                entity.Property(static a => a.ValorServico).HasPrecision(18, 2);
+                entity.Property(static a => a.TaxaReservaPercentual).HasPrecision(5, 2);
+                entity.Property(static a => a.TaxaCancelamento).HasPrecision(18, 2);
+
+                entity.HasOne(static a => a.Pessoa)
+                    .WithMany(static p => p.Agendamentos)
+                    .HasForeignKey(static a => a.PessoaId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
         }
-
     }
 }
-

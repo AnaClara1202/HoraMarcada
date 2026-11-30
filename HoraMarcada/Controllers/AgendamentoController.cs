@@ -18,7 +18,7 @@ namespace HoraMarcada.Controllers
         public async Task<IActionResult> Index()
         {
             var agendamentos = await _context.Agendamentos
-                .OrderBy(a => a.DataHora)
+                .OrderBy(static a => a.DataHora)
                 .ToListAsync();
 
             return View(agendamentos);

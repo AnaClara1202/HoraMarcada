@@ -14,7 +14,7 @@ namespace HoraMarcada.Migrations
         {
             migrationBuilder.CreateTable(
                 name: "Contatos",
-                columns: table => new
+                columns: static table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySQL:ValueGenerationStrategy", MySQLValueGenerationStrategy.IdentityColumn),
@@ -23,15 +23,15 @@ namespace HoraMarcada.Migrations
                     Celular = table.Column<string>(type: "longtext", nullable: false),
                     Comercial = table.Column<string>(type: "longtext", nullable: false)
                 },
-                constraints: table =>
+                constraints: static table =>
                 {
-                    table.PrimaryKey("PK_Contatos", x => x.Id);
+                    table.PrimaryKey("PK_Contatos", static x => x.Id);
                 })
                 .Annotation("MySQL:Charset", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "Filiados",
-                columns: table => new
+                columns: static table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySQL:ValueGenerationStrategy", MySQLValueGenerationStrategy.IdentityColumn),
@@ -41,15 +41,15 @@ namespace HoraMarcada.Migrations
                     CPF = table.Column<string>(type: "longtext", nullable: false),
                     Responsavel = table.Column<string>(type: "longtext", nullable: false)
                 },
-                constraints: table =>
+                constraints: static table =>
                 {
-                    table.PrimaryKey("PK_Filiados", x => x.Id);
+                    table.PrimaryKey("PK_Filiados", static x => x.Id);
                 })
                 .Annotation("MySQL:Charset", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "Pessoas",
-                columns: table => new
+                columns: static table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySQL:ValueGenerationStrategy", MySQLValueGenerationStrategy.IdentityColumn),
@@ -58,15 +58,15 @@ namespace HoraMarcada.Migrations
                     CPF = table.Column<string>(type: "longtext", nullable: false),
                     DataNascimento = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
-                constraints: table =>
+                constraints: static table =>
                 {
-                    table.PrimaryKey("PK_Pessoas", x => x.Id);
+                    table.PrimaryKey("PK_Pessoas", static x => x.Id);
                 })
                 .Annotation("MySQL:Charset", "utf8mb4");
 
             migrationBuilder.CreateTable(
                 name: "Usuarios",
-                columns: table => new
+                columns: static table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySQL:ValueGenerationStrategy", MySQLValueGenerationStrategy.IdentityColumn),
@@ -75,9 +75,9 @@ namespace HoraMarcada.Migrations
                     DataCriacao = table.Column<int>(type: "int", nullable: false),
                     Status = table.Column<string>(type: "longtext", nullable: false)
                 },
-                constraints: table =>
+                constraints: static table =>
                 {
-                    table.PrimaryKey("PK_Usuarios", x => x.Id);
+                    table.PrimaryKey("PK_Usuarios", static x => x.Id);
                 })
                 .Annotation("MySQL:Charset", "utf8mb4");
         }
