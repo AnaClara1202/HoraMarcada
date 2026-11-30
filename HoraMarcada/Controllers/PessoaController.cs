@@ -13,7 +13,7 @@ namespace HoraMarcada.Controllers
         }
         public IActionResult Index()
         {
-            var lista = _context.Pessoas.Include(p => p.Usuario).ToList();
+            var lista = _context.Pessoas.Include(static p => p.Usuario).ToList();
             return View(lista);
         }
     }

@@ -17,16 +17,16 @@ namespace HoraMarcada.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Agendamentos",
-                columns: table => new
+                columns: static table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySQL:ValueGenerationStrategy", MySQLValueGenerationStrategy.IdentityColumn),
                     NomeCliente = table.Column<string>(type: "longtext", nullable: false),
                     DataHora = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
-                constraints: table =>
+                constraints: static table =>
                 {
-                    table.PrimaryKey("PK_Agendamentos", x => x.Id);
+                    table.PrimaryKey("PK_Agendamentos", static x => x.Id);
                 })
                 .Annotation("MySQL:Charset", "utf8mb4");
         }

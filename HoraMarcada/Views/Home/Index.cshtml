@@ -1,8 +1,15 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Início";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="text-center py-5">
+    <h1 class="display-4 fw-bold">Bem-vindo ao HoraMarcada</h1>
+    <p class="lead text-muted mt-3">
+        Gerencie seus horários, serviços e clientes de forma simples e organizada.
+    </p>
+    <div class="mt-4">
+        <a asp-controller="Agendamento" asp-action="Index" class="btn btn-primary btn-lg">
+            Ver Agendamentos
+        </a>
+    </div>
 </div>
