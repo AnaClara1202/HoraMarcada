@@ -1,0 +1,252 @@
+﻿@model HoraMarcada.Models.Agendamento
+
+@{
+    ViewData["Title"] = "Detalhes do Agendamento";
+}
+
+<style>
+    :root {
+        --hm-floral: #F7F4EA;
+        --hm-lavender: #DED9E2;
+        --hm-periwinkle: #C0B9DD;
+        --hm-wisteria: #80A1D4;
+        --hm-aqua: #75C9C8;
+        --hm-text: #2D3142;
+        --hm-muted: #6C7280;
+    }
+
+    body {
+        background-color: var(--hm-floral);
+        color: var(--hm-text);
+    }
+
+    .agendamento-wrapper {
+        max-width: 820px;
+        margin: 2rem auto;
+    }
+
+    .agendamento-card {
+        background: #ffffff;
+        border: 1px solid var(--hm-lavender);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(128, 161, 212, 0.14);
+    }
+
+    .agendamento-header {
+        background: linear-gradient(135deg, var(--hm-wisteria) 0%, var(--hm-periwinkle) 55%, var(--hm-aqua) 100%);
+        padding: 2rem 2.25rem;
+        color: #ffffff;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+    }
+
+        .agendamento-header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .agendamento-header p {
+            margin: 0;
+            opacity: 0.92;
+            font-size: 0.95rem;
+        }
+
+    .agendamento-body {
+        padding: 2rem 2.25rem;
+    }
+
+    .section-title {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--hm-wisteria);
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid var(--hm-lavender);
+    }
+
+    .detail-box {
+        background-color: var(--hm-floral);
+        border: 1px solid var(--hm-lavender);
+        border-radius: 12px;
+        padding: 0.9rem 1.1rem;
+        height: 100%;
+    }
+
+    .detail-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--hm-muted);
+        margin-bottom: 0.25rem;
+    }
+
+    .detail-value {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--hm-text);
+    }
+
+    .badge-ativo {
+        background-color: rgba(117, 201, 200, 0.25);
+        color: #ffffff;
+        border: 1.5px solid #ffffff;
+        border-radius: 999px;
+        padding: 0.35rem 0.9rem;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+
+    .badge-inativo {
+        background-color: rgba(45, 49, 66, 0.25);
+        color: #ffffff;
+        border: 1.5px solid rgba(255, 255, 255, 0.6);
+        border-radius: 999px;
+        padding: 0.35rem 0.9rem;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+
+    .agendamento-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--hm-lavender);
+    }
+
+    .btn-hm-secondary {
+        background-color: var(--hm-lavender);
+        color: var(--hm-text);
+        border: none;
+        border-radius: 12px;
+        padding: 0.65rem 1.4rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+        .btn-hm-secondary:hover {
+            background-color: var(--hm-periwinkle);
+            color: var(--hm-text);
+        }
+
+    .btn-hm-primary {
+        background: linear-gradient(135deg, var(--hm-wisteria), var(--hm-aqua));
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 0.65rem 1.8rem;
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: 0 6px 16px rgba(128, 161, 212, 0.35);
+        transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+        .btn-hm-primary:hover {
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(117, 201, 200, 0.45);
+        }
+</style>
+
+<div class="agendamento-wrapper">
+    <div class="agendamento-card">
+        <div class="agendamento-header">
+            <div>
+                <h1>Detalhes do Agendamento</h1>
+                <p>Registro #@Model.Id — @Model.NomeCliente</p>
+            </div>
+            <div>
+                @if (Model.Ativo)
+                {
+                    <span class="badge-ativo">Ativo</span>
+                }
+                else
+                {
+                    <span class="badge-inativo">Inativo</span>
+                }
+            </div>
+        </div>
+
+        <div class="agendamento-body">
+            <div class="section-title">Informações Gerais</div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-7">
+                    <div class="detail-box">
+                        <div class="detail-label">Cliente</div>
+                        <div class="detail-value">@Model.NomeCliente</div>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="detail-box">
+                        <div class="detail-label">Data e Hora</div>
+                        <div class="detail-value">@Model.DataHora.ToString("dd/MM/yyyy 'às' HH:mm")</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="detail-box">
+                        <div class="detail-label">Tipo de Serviço</div>
+                        <div class="detail-value">@Model.TipoServico</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="detail-box">
+                        <div class="detail-label">Profissional</div>
+                        <div class="detail-value">@Model.Profissional</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="detail-box">
+                        <div class="detail-label">Local</div>
+                        <div class="detail-value">@Model.Local</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-title">Valores e Avaliação</div>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="detail-box">
+                        <div class="detail-label">Valor do Serviço</div>
+                        <div class="detail-value">@Model.ValorServico.ToString("C")</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="detail-box">
+                        <div class="detail-label">Taxa de Reserva</div>
+                        <div class="detail-value">@Model.TaxaReservaPercentual.ToString("0.##")%</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="detail-box">
+                        <div class="detail-label">Taxa de Cancelamento</div>
+                        <div class="detail-value">@Model.TaxaCancelamento.ToString("C")</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="detail-box">
+                        <div class="detail-label">Avaliação</div>
+                        <div class="detail-value">
+                            @(Model.Avaliacao.HasValue ? $"★ {Model.Avaliacao} / 5" : "Sem avaliação")
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="agendamento-footer">
+                <a asp-action="Index" class="btn-hm-secondary">Voltar</a>
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-hm-primary">Editar Agendamento</a>
+            </div>
+        </div>
+    </div>
+</div>
