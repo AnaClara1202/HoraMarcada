@@ -1,10 +1,12 @@
 using HoraMarcada.Data;
 using HoraMarcada.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace HoraMarcada.Controllers
 {
+    [Authorize]
     public class AgendamentoController : Controller
     {
         private readonly AppDbContext _context;
