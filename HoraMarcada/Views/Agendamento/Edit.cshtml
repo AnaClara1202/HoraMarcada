@@ -1,0 +1,287 @@
+﻿@model HoraMarcada.Models.Agendamento
+
+@{
+    ViewData["Title"] = "Editar Agendamento";
+}
+
+<style>
+    :root {
+        --hm-floral: #F7F4EA;
+        --hm-lavender: #DED9E2;
+        --hm-periwinkle: #C0B9DD;
+        --hm-wisteria: #80A1D4;
+        --hm-aqua: #75C9C8;
+        --hm-text: #2D3142;
+        --hm-muted: #6C7280;
+    }
+
+    body {
+        background-color: var(--hm-floral);
+        color: var(--hm-text);
+    }
+
+    .agendamento-wrapper {
+        max-width: 880px;
+        margin: 2rem auto;
+    }
+
+    .agendamento-card {
+        background: #ffffff;
+        border: 1px solid var(--hm-lavender);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(128, 161, 212, 0.14);
+    }
+
+    .agendamento-header {
+        background: linear-gradient(135deg, var(--hm-wisteria) 0%, var(--hm-periwinkle) 55%, var(--hm-aqua) 100%);
+        padding: 2rem 2.25rem;
+        color: #ffffff;
+    }
+
+        .agendamento-header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .agendamento-header p {
+            margin: 0;
+            opacity: 0.92;
+            font-size: 0.95rem;
+        }
+
+    .agendamento-body {
+        padding: 2rem 2.25rem;
+    }
+
+    .section-title {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--hm-wisteria);
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid var(--hm-lavender);
+    }
+
+    .form-label {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--hm-text);
+        margin-bottom: 0.4rem;
+    }
+
+    .form-control,
+    .form-select {
+        border: 1.5px solid var(--hm-lavender);
+        border-radius: 12px;
+        padding: 0.65rem 0.9rem;
+        background-color: #fcfbfd;
+        color: var(--hm-text);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--hm-wisteria);
+            background-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(192, 185, 221, 0.35);
+        }
+
+    .input-group-text {
+        background-color: var(--hm-lavender);
+        border: 1.5px solid var(--hm-lavender);
+        color: var(--hm-text);
+        font-weight: 600;
+        border-radius: 12px 0 0 12px;
+    }
+
+    .input-group .form-control {
+        border-radius: 0 12px 12px 0;
+    }
+
+    .status-box {
+        background-color: var(--hm-floral);
+        border: 1.5px solid var(--hm-lavender);
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 46px;
+    }
+
+    .form-check-input:checked {
+        background-color: var(--hm-aqua);
+        border-color: var(--hm-aqua);
+    }
+
+    .form-check-input:focus {
+        box-shadow: 0 0 0 3px rgba(117, 201, 200, 0.35);
+        border-color: var(--hm-aqua);
+    }
+
+    .agendamento-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--hm-lavender);
+    }
+
+    .btn-hm-secondary {
+        background-color: var(--hm-lavender);
+        color: var(--hm-text);
+        border: none;
+        border-radius: 12px;
+        padding: 0.65rem 1.4rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        text-decoration: none;
+    }
+
+        .btn-hm-secondary:hover {
+            background-color: var(--hm-periwinkle);
+            color: var(--hm-text);
+        }
+
+    .btn-hm-primary {
+        background: linear-gradient(135deg, var(--hm-wisteria), var(--hm-aqua));
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 0.65rem 1.8rem;
+        font-weight: 600;
+        box-shadow: 0 6px 16px rgba(128, 161, 212, 0.35);
+        transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+        .btn-hm-primary:hover {
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(117, 201, 200, 0.45);
+        }
+</style>
+
+<div class="agendamento-wrapper">
+    <div class="agendamento-card">
+        <div class="agendamento-header">
+            <h1>Editar Agendamento</h1>
+            <p>Atualize os dados do horário #@Model.Id no HoraMarcada.</p>
+        </div>
+
+        <div class="agendamento-body">
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
+
+                <div class="section-title">Dados do Agendamento</div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-7">
+                        <label asp-for="NomeCliente" class="form-label">Nome do Cliente</label>
+                        <input asp-for="NomeCliente" class="form-control" />
+                        <span asp-validation-for="NomeCliente" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-5">
+                        <label asp-for="DataHora" class="form-label">Data e Hora</label>
+                        <input asp-for="DataHora" type="datetime-local" value="@Model.DataHora.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                        <span asp-validation-for="DataHora" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="section-title">Detalhes do Serviço</div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label asp-for="TipoServico" class="form-label">Tipo de Serviço</label>
+                        <input asp-for="TipoServico" class="form-control" />
+                        <span asp-validation-for="TipoServico" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Profissional" class="form-label">Profissional</label>
+                        <input asp-for="Profissional" class="form-control" />
+                        <span asp-validation-for="Profissional" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Local" class="form-label">Local</label>
+                        <input asp-for="Local" class="form-control" />
+                        <span asp-validation-for="Local" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="section-title">Valores e Taxas</div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label asp-for="ValorServico" class="form-label">Valor do Serviço</label>
+                        <div class="input-group">
+                            <span class="input-group-text">R$</span>
+                            <input asp-for="ValorServico" type="number" step="0.01" class="form-control" />
+                        </div>
+                        <span asp-validation-for="ValorServico" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="TaxaReservaPercentual" class="form-label">Taxa de Reserva</label>
+                        <div class="input-group">
+                            <span class="input-group-text">%</span>
+                            <input asp-for="TaxaReservaPercentual" type="number" step="0.01" class="form-control" />
+                        </div>
+                        <span asp-validation-for="TaxaReservaPercentual" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="TaxaCancelamento" class="form-label">Taxa de Cancelamento</label>
+                        <div class="input-group">
+                            <span class="input-group-text">R$</span>
+                            <input asp-for="TaxaCancelamento" type="number" step="0.01" class="form-control" />
+                        </div>
+                        <span asp-validation-for="TaxaCancelamento" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="section-title">Status e Avaliação</div>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label asp-for="Avaliacao" class="form-label">Avaliação (opcional)</label>
+                        <select asp-for="Avaliacao" class="form-select">
+                            <option value="">Sem avaliação</option>
+                            <option value="1">1 - Muito ruim</option>
+                            <option value="2">2 - Ruim</option>
+                            <option value="3">3 - Regular</option>
+                            <option value="4">4 - Bom</option>
+                            <option value="5">5 - Excelente</option>
+                        </select>
+                        <span asp-validation-for="Avaliacao" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Situação</label>
+                        <div class="status-box">
+                            <label asp-for="Ativo" class="mb-0 fw-semibold">Agendamento Ativo</label>
+                            <div class="form-check form-switch m-0">
+                                <input asp-for="Ativo" class="form-check-input" type="checkbox" role="switch" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="agendamento-footer">
+                    <a asp-action="Index" class="btn btn-hm-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-hm-primary">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

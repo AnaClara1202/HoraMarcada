@@ -1,0 +1,280 @@
+@model IEnumerable<HoraMarcada.Models.Agendamento>
+
+@{
+    ViewData["Title"] = "Agendamentos";
+}
+
+<style>
+    :root {
+        --hm-floral: #F7F4EA;
+        --hm-lavender: #DED9E2;
+        --hm-periwinkle: #C0B9DD;
+        --hm-wisteria: #80A1D4;
+        --hm-aqua: #75C9C8;
+        --hm-text: #2D3142;
+        --hm-muted: #6C7280;
+    }
+
+    body {
+        background-color: var(--hm-floral);
+        color: var(--hm-text);
+    }
+
+    .agendamento-list-wrapper {
+        max-width: 1180px;
+        margin: 2rem auto;
+    }
+
+    .agendamento-card {
+        background: #ffffff;
+        border: 1px solid var(--hm-lavender);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(128, 161, 212, 0.14);
+    }
+
+    .agendamento-header {
+        background: linear-gradient(135deg, var(--hm-wisteria) 0%, var(--hm-periwinkle) 55%, var(--hm-aqua) 100%);
+        padding: 2rem 2.25rem;
+        color: #ffffff;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+        .agendamento-header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .agendamento-header p {
+            margin: 0;
+            opacity: 0.92;
+            font-size: 0.95rem;
+        }
+
+    .btn-hm-new {
+        background-color: #ffffff;
+        color: var(--hm-text);
+        border: none;
+        border-radius: 12px;
+        padding: 0.65rem 1.4rem;
+        font-weight: 700;
+        text-decoration: none;
+        box-shadow: 0 6px 16px rgba(45, 49, 66, 0.14);
+        transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+        .btn-hm-new:hover {
+            background-color: var(--hm-floral);
+            color: var(--hm-text);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(45, 49, 66, 0.2);
+        }
+
+    .agendamento-body {
+        padding: 1.75rem 2rem;
+    }
+
+    .hm-table {
+        margin-bottom: 0;
+        vertical-align: middle;
+    }
+
+        .hm-table thead th {
+            background-color: var(--hm-floral);
+            color: var(--hm-wisteria);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            border-bottom: 2px solid var(--hm-lavender);
+            padding: 0.9rem 0.85rem;
+            white-space: nowrap;
+        }
+
+        .hm-table tbody td {
+            padding: 0.95rem 0.85rem;
+            border-bottom: 1px solid var(--hm-lavender);
+            color: var(--hm-text);
+            font-size: 0.92rem;
+        }
+
+        .hm-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .hm-table tbody tr:hover {
+            background-color: rgba(222, 217, 226, 0.22);
+        }
+
+    .badge-ativo {
+        background-color: rgba(117, 201, 200, 0.2);
+        color: #1f7a79;
+        border: 1px solid var(--hm-aqua);
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+        font-weight: 600;
+        font-size: 0.78rem;
+    }
+
+    .badge-inativo {
+        background-color: var(--hm-lavender);
+        color: var(--hm-muted);
+        border: 1px solid var(--hm-periwinkle);
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+        font-weight: 600;
+        font-size: 0.78rem;
+    }
+
+    .badge-nota {
+        background-color: rgba(192, 185, 221, 0.3);
+        color: var(--hm-text);
+        border-radius: 8px;
+        padding: 0.25rem 0.6rem;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .btn-hm-action {
+        border-radius: 8px;
+        padding: 0.35rem 0.7rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1.5px solid transparent;
+        transition: all 0.15s ease;
+    }
+
+    .btn-hm-details {
+        background-color: var(--hm-floral);
+        border-color: var(--hm-lavender);
+        color: var(--hm-text);
+    }
+
+        .btn-hm-details:hover {
+            background-color: var(--hm-lavender);
+            color: var(--hm-text);
+        }
+
+    .btn-hm-edit {
+        background-color: rgba(128, 161, 212, 0.15);
+        border-color: var(--hm-wisteria);
+        color: #3a5d94;
+    }
+
+        .btn-hm-edit:hover {
+            background-color: var(--hm-wisteria);
+            color: #ffffff;
+        }
+
+    .btn-hm-delete {
+        background-color: #fff5f5;
+        border-color: #f1b5b5;
+        color: #b42318;
+    }
+
+        .btn-hm-delete:hover {
+            background-color: #d92d20;
+            border-color: #d92d20;
+            color: #ffffff;
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 3.5rem 1.5rem;
+        color: var(--hm-muted);
+    }
+
+        .empty-state h5 {
+            color: var(--hm-text);
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+        }
+</style>
+
+<div class="agendamento-list-wrapper">
+    <div class="agendamento-card">
+        <div class="agendamento-header">
+            <div>
+                <h1>Agendamentos</h1>
+                <p>Gerencie os horários, serviços e valores registrados no HoraMarcada.</p>
+            </div>
+            <a asp-action="Create" class="btn-hm-new">+ Novo Agendamento</a>
+        </div>
+
+        <div class="agendamento-body">
+            @if (Model != null && Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table hm-table">
+                        <thead>
+                            <tr>
+                                <th>Cliente</th>
+                                <th>Data e Hora</th>
+                                <th>Serviço</th>
+                                <th>Profissional</th>
+                                <th>Local</th>
+                                <th>Valor</th>
+                                <th>Avaliação</th>
+                                <th>Status</th>
+                                <th class="text-end">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@item.NomeCliente</td>
+                                    <td>@item.DataHora.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@item.TipoServico</td>
+                                    <td>@item.Profissional</td>
+                                    <td>@item.Local</td>
+                                    <td class="fw-semibold">@item.ValorServico.ToString("C")</td>
+                                    <td>
+                                        @if (item.Avaliacao.HasValue)
+                                        {
+                                            <span class="badge-nota">★ @item.Avaliacao / 5</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (item.Ativo)
+                                        {
+                                            <span class="badge-ativo">Ativo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge-inativo">Inativo</span>
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn-hm-action btn-hm-details">Detalhes</a>
+                                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn-hm-action btn-hm-edit">Editar</a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn-hm-action btn-hm-delete">Excluir</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <h5>Nenhum agendamento encontrado</h5>
+                    <p class="mb-3">Comece cadastrando o primeiro horário no sistema.</p>
+                    <a asp-action="Create" class="btn-hm-new" style="border: 1.5px solid var(--hm-lavender);">+ Criar Agendamento</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
