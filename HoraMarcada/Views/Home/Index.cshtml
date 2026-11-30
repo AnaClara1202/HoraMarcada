@@ -2,14 +2,432 @@
     ViewData["Title"] = "Início";
 }
 
-<div class="text-center py-5">
-    <h1 class="display-4 fw-bold">Bem-vindo ao HoraMarcada</h1>
-    <p class="lead text-muted mt-3">
-        Gerencie seus horários, serviços e clientes de forma simples e organizada.
-    </p>
-    <div class="mt-4">
-        <a asp-controller="Agendamento" asp-action="Index" class="btn btn-primary btn-lg">
-            Ver Agendamentos
-        </a>
-    </div>
+<div class="container py-4">
+
+    <!-- 1. HERO COM DEGRADÊ VIVO E PRÉVIA DA AGENDA -->
+    <section class="hm-hero p-4 p-md-5 mb-5 reveal-scale">
+        <div class="hm-hero-content row align-items-center g-4 g-lg-5 py-2">
+            <div class="col-lg-7">
+                <span class="hm-eyebrow mb-3">
+                    <span class="hm-eyebrow-dot"></span>
+                    Plataforma HoraMarcada
+                </span>
+
+                <h1 class="display-5 fw-bold text-white mb-3">
+                    Agendamentos sob controle, do primeiro clique ao atendimento final.
+                </h1>
+
+                <p class="lead mb-4" style="color: rgba(255, 255, 255, 0.92); max-width: 560px;">
+                    Organize horários, profissionais, clientes, dependentes e valores de serviço em um ambiente unificado, seguro e pensado para a rotina real.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 align-items-center">
+                    <a asp-controller="Agendamento" asp-action="Index" class="btn btn-light btn-lg px-4" style="color: var(--hm-ink);">
+                        Acessar Agendamentos
+                    </a>
+                    @if (User.Identity == null || !User.Identity.IsAuthenticated)
+                    {
+                        <a asp-controller="Conta" asp-action="Cadastro" class="btn btn-hm-glass btn-lg px-4">
+                            Criar minha conta
+                        </a>
+                        <a asp-controller="Conta" asp-action="Login" class="text-white fw-semibold ms-1" style="text-decoration: underline; text-underline-offset: 4px;">
+                            Já tenho acesso
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Agendamento" asp-action="Create" class="btn btn-hm-glass btn-lg px-4">
+                            Novo Agendamento
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Prévia Interativa de Agenda -->
+            <div class="col-lg-5">
+                <div class="hm-preview-window">
+                    <div class="hm-preview-bar">
+                        <div class="hm-window-dots">
+                            <span style="background: #DED9E2;"></span>
+                            <span style="background: #C0B9DD;"></span>
+                            <span style="background: #75C9C8;"></span>
+                        </div>
+                        <span class="small fw-semibold text-muted">Agenda do Dia</span>
+                        <span class="badge rounded-pill" style="background: var(--hm-wisteria-soft); color: var(--hm-wisteria-deep);">Ao vivo</span>
+                    </div>
+
+                    <div class="p-3 d-flex flex-column gap-2">
+                        <div class="hm-preview-item">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="hm-time-pill">09:00</span>
+                                <div>
+                                    <div class="fw-semibold small">Avaliação Inicial</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">Mariana Silva • Sala 02</div>
+                                </div>
+                            </div>
+                            <span class="hm-status-pill hm-status-confirmado">Confirmado</span>
+                        </div>
+
+                        <div class="hm-preview-item">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="hm-time-pill">10:30</span>
+                                <div>
+                                    <div class="fw-semibold small">Sessão de Acompanhamento</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">Carlos Eduardo • Unidade Centro</div>
+                                </div>
+                            </div>
+                            <span class="hm-status-pill hm-status-confirmado">Confirmado</span>
+                        </div>
+
+                        <div class="hm-preview-item">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="hm-time-pill">14:15</span>
+                                <div>
+                                    <div class="fw-semibold small">Atendimento Especializado</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">Beatriz Rocha • Taxa 20%</div>
+                                </div>
+                            </div>
+                            <span class="hm-status-pill hm-status-pendente">Reservado</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-2 px-1 mt-1" style="border-top: 1px dashed var(--hm-lavender); font-size: 0.8rem;">
+                            <span class="text-muted">Controle financeiro integrado</span>
+                            <strong style="color: var(--hm-wisteria-deep);">3 horários ativos</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. BARRA DE MÉTRICAS COM CONTADORES ANIMADOS -->
+    <section class="mb-5 reveal">
+        <div class="hm-stats-strip">
+            <div class="row text-center g-4">
+                <div class="col-6 col-md-3">
+                    <div class="hm-stat-number" data-hm-counter="100" data-hm-suffix="%">0%</div>
+                    <div class="small text-muted mt-1">Senhas protegidas por hash</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="hm-stat-number" data-hm-counter="6">0</div>
+                    <div class="small text-muted mt-1">Entidades integradas no banco</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="hm-stat-number" data-hm-counter="30" data-hm-prefix="< " data-hm-suffix="s">0s</div>
+                    <div class="small text-muted mt-1">Tempo médio por agendamento</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="hm-stat-number" data-hm-counter="24" data-hm-suffix="/7">0/7</div>
+                    <div class="small text-muted mt-1">Disponibilidade em nuvem/web</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. RECURSOS PRINCIPAIS (GRID MODULAR) -->
+    <section class="hm-section">
+        <div class="text-center mx-auto mb-5 reveal" style="max-width: 660px;">
+            <span class="hm-section-label">Recursos do Sistema</span>
+            <h2 class="fw-bold mb-3">Tudo o que sua operação precisa, sem excessos.</h2>
+            <p class="text-muted mb-0">
+                Cada módulo foi estruturado para eliminar retrabalho, garantir consistência nos cadastros e dar clareza total sobre a agenda.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4 reveal reveal-delay-1">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-wisteria);">
+                    <div class="hm-icon-box hm-icon-wisteria">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                    </div>
+                    <h5 class="fw-bold mb-2">Gestão Completa de Horários</h5>
+                    <p class="text-muted small mb-0">
+                        Crie, edite, consulte e acompanhe agendamentos com local, profissional responsável, tipo de serviço e histórico organizado.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4 reveal reveal-delay-2">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-periwinkle);">
+                    <div class="hm-icon-box hm-icon-periwinkle">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </div>
+                    <h5 class="fw-bold mb-2">Autenticação e Sessão Segura</h5>
+                    <p class="text-muted small mb-0">
+                        Login por cookies autenticados, criptografia via PasswordHasher e rotas protegidas para restringir o acesso a usuários autorizados.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4 reveal reveal-delay-3">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-aqua);">
+                    <div class="hm-icon-box hm-icon-aqua">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="1" x2="12" y2="23"></line>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                        </svg>
+                    </div>
+                    <h5 class="fw-bold mb-2">Valores e Taxas Transparentes</h5>
+                    <p class="text-muted small mb-0">
+                        Registre o valor do serviço, percentual de taxa de reserva e política de cancelamento com precisão decimal direto no agendamento.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4 reveal reveal-delay-1">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-lavender);">
+                    <div class="hm-icon-box hm-icon-lavender">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </div>
+                    <h5 class="fw-bold mb-2">Clientes e Dependentes</h5>
+                    <p class="text-muted small mb-0">
+                        Estrutura relacional que vincula cada conta a uma pessoa, seus contatos, endereços e dependentes (filiados) sem duplicidade.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4 reveal reveal-delay-2">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-wisteria);">
+                    <div class="hm-icon-box hm-icon-wisteria">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <h5 class="fw-bold mb-2">Validação de Integridade</h5>
+                    <p class="text-muted small mb-0">
+                        Índices únicos para CPF e e-mail garantidos no banco de dados e validações instantâneas nos formulários em português.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4 reveal reveal-delay-3">
+                <div class="card hm-card-interactive h-100 p-4" style="border-top: 4px solid var(--hm-aqua);">
+                    <div class="hm-icon-box hm-icon-aqua">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                            <line x1="8" y1="21" x2="16" y2="21"></line>
+                            <line x1="12" y1="17" x2="12" y2="21"></line>
+                        </svg>
+                    </div>
+                    <h5 class="fw-bold mb-2">Interface Responsiva</h5>
+                    <p class="text-muted small mb-0">
+                        Layout adaptado para desktop, notebooks e celulares, mantendo legibilidade, contraste e fluidez em qualquer tamanho de tela.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. FLUXO DE USO (LINHA DO TEMPO INTERATIVA) -->
+    <section class="hm-section">
+        <div class="card p-4 p-md-5 reveal">
+            <div class="row align-items-center g-4 g-lg-5">
+                <div class="col-lg-5 reveal-left">
+                    <span class="hm-section-label">Fluxo Operacional</span>
+                    <h2 class="fw-bold mb-3">Do cadastro ao atendimento em três etapas claras.</h2>
+                    <p class="text-muted mb-4">
+                        Sem telas confusas nem etapas desnecessárias. O HoraMarcada conduz o usuário de forma direta desde a criação da conta até a gestão diária da agenda.
+                    </p>
+                    <a asp-controller="Agendamento" asp-action="Index" class="btn btn-primary">
+                        Explorar Painel de Agendamentos
+                    </a>
+                </div>
+
+                <div class="col-lg-7 reveal-right">
+                    <div class="hm-timeline">
+                        <div class="hm-step reveal reveal-delay-1">
+                            <div class="hm-step-badge" style="background: var(--hm-wisteria);">01</div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Cadastro e Autenticação</h6>
+                                <p class="text-muted small mb-0">
+                                    Crie sua conta informando seus dados básicos. O sistema criptografa a senha e libera sua sessão autenticada imediatamente.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="hm-step reveal reveal-delay-2">
+                            <div class="hm-step-badge" style="background: var(--hm-periwinkle); color: var(--hm-ink);">02</div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Registro do Agendamento</h6>
+                                <p class="text-muted small mb-0">
+                                    Informe cliente, data, horário, local, profissional e valores. Todas as regras de validação conferem os dados antes de gravar.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="hm-step reveal reveal-delay-3">
+                            <div class="hm-step-badge" style="background: var(--hm-aqua); color: var(--hm-ink);">03</div>
+                            <div>
+                                <h6 class="fw-bold mb-1">Acompanhamento Contínuo</h6>
+                                <p class="text-muted small mb-0">
+                                    Consulte a listagem completa, visualize detalhes individuais, atualize informações ou remova horários cancelados em segundos.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. SEGURANÇA E ARQUITETURA -->
+    <section class="hm-section">
+        <div class="hm-tech-panel p-4 p-md-5 reveal">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-5 reveal-left">
+                    <span class="hm-section-label">Engenharia & Segurança</span>
+                    <h2 class="fw-bold mb-3">Construído com base sólida para crescer com segurança.</h2>
+                    <p class="text-muted mb-0">
+                        Por trás do visual limpo, o sistema segue boas práticas de desenvolvimento ASP.NET Core MVC com persistência relacional e proteção de credenciais.
+                    </p>
+                </div>
+
+                <div class="col-lg-7 reveal-right">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <div class="hm-check-item h-100">
+                                <span class="hm-check-icon">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                </span>
+                                <div>
+                                    <strong class="d-block small">Cookies HttpOnly</strong>
+                                    <span class="text-muted" style="font-size: 0.8rem;">Sessão protegida contra leitura indevida por scripts no navegador.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <div class="hm-check-item h-100">
+                                <span class="hm-check-icon">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                </span>
+                                <div>
+                                    <strong class="d-block small">User Secrets Isolado</strong>
+                                    <span class="text-muted" style="font-size: 0.8rem;">Credenciais de banco de dados fora do controle de versão.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <div class="hm-check-item h-100">
+                                <span class="hm-check-icon">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                </span>
+                                <div>
+                                    <strong class="d-block small">Entity Framework Core</strong>
+                                    <span class="text-muted" style="font-size: 0.8rem;">Consultas parametrizadas, migrations versionadas e integridade referencial.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <div class="hm-check-item h-100">
+                                <span class="hm-check-icon">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                </span>
+                                <div>
+                                    <strong class="d-block small">Rotas Autorizadas</strong>
+                                    <span class="text-muted" style="font-size: 0.8rem;">Redirecionamento automático ao login e tratamento de acesso negado.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. PERGUNTAS FREQUENTES (ACCORDION) -->
+    <section class="hm-section">
+        <div class="row g-4 align-items-start">
+            <div class="col-lg-4 reveal-left">
+                <span class="hm-section-label">Dúvidas Comuns</span>
+                <h2 class="fw-bold mb-3">Perguntas frequentes sobre o HoraMarcada</h2>
+                <p class="text-muted mb-0">
+                    Entenda rapidamente como funciona o acesso, o registro de agendamentos e a segurança dos seus dados.
+                </p>
+            </div>
+
+            <div class="col-lg-8 reveal-right">
+                <div class="accordion hm-accordion" id="hmFaqAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="faqHeadingOne">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faqOne" aria-expanded="true" aria-controls="faqOne">
+                                Preciso criar uma conta para visualizar ou cadastrar agendamentos?
+                            </button>
+                        </h2>
+                        <div id="faqOne" class="accordion-collapse collapse show" aria-labelledby="faqHeadingOne" data-bs-parent="#hmFaqAccordion">
+                            <div class="accordion-body">
+                                Sim. O módulo de Agendamentos é protegido por autenticação para garantir privacidade e rastreabilidade. O cadastro leva menos de um minuto e já inicia sua sessão automaticamente.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="faqHeadingTwo">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqTwo" aria-expanded="false" aria-controls="faqTwo">
+                                Como minhas senhas e dados cadastrais ficam protegidos?
+                            </button>
+                        </h2>
+                        <div id="faqTwo" class="accordion-collapse collapse" aria-labelledby="faqHeadingTwo" data-bs-parent="#hmFaqAccordion">
+                            <div class="accordion-body">
+                                Nenhuma senha é armazenada em texto puro. Utilizamos o <code>PasswordHasher</code> nativo do ASP.NET Core com salt criptográfico, além de validação única para CPF e e-mail no banco de dados.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="faqHeadingThree">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqThree" aria-expanded="false" aria-controls="faqThree">
+                                Posso editar valores, taxas ou horários depois que o agendamento foi criado?
+                            </button>
+                        </h2>
+                        <div id="faqThree" class="accordion-collapse collapse" aria-labelledby="faqHeadingThree" data-bs-parent="#hmFaqAccordion">
+                            <div class="accordion-body">
+                                Sim. Na listagem de Agendamentos você pode abrir os detalhes, editar qualquer campo (como profissional, local, serviço, valor e taxas) ou cancelar o registro quando necessário.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. BANNER FINAL (CTA) -->
+    <section class="mt-3 mb-4 reveal-scale">
+        <div class="hm-cta-banner p-4 p-md-5 text-center">
+            <div class="position-relative" style="z-index: 2;">
+                <h2 class="fw-bold text-white mb-3">Pronto para organizar sua agenda?</h2>
+                <p class="mx-auto mb-4" style="max-width: 540px; color: rgba(255, 255, 255, 0.92);">
+                    Entre com sua conta ou faça seu cadastro agora mesmo para começar a gerenciar seus atendimentos no HoraMarcada.
+                </p>
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <a asp-controller="Agendamento" asp-action="Index" class="btn btn-light btn-lg px-4" style="color: var(--hm-ink);">
+                        Ir para Agendamentos
+                    </a>
+                    @if (User.Identity == null || !User.Identity.IsAuthenticated)
+                    {
+                        <a asp-controller="Conta" asp-action="Cadastro" class="btn btn-hm-glass btn-lg px-4">
+                            Cadastrar gratuitamente
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
 </div>
