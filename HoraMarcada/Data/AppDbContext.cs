@@ -19,6 +19,7 @@ namespace HoraMarcada.Data
         public DbSet<Servico> Servicos { get; set; }
         public DbSet<HorarioFuncionamento> HorariosFuncionamento { get; set; }
         public DbSet<Bloqueio> Bloqueios { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -62,6 +63,23 @@ namespace HoraMarcada.Data
                     .WithOne(static u => u.Pessoa)
                     .HasForeignKey<Pessoa>(static p => p.UsuarioId)
                     .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(static p => p.Endereco)
+                    .WithMany()
+                    .HasForeignKey(static p => p.EnderecoId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<Estabelecimento>(static entity =>
+            {
+                entity.Property(static e => e.Nome)
+                    .HasMaxLength(150)
+                    .IsRequired();
+
+                entity.HasOne(static e => e.Endereco)
+                    .WithMany()
+                    .HasForeignKey(static e => e.EnderecoId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             modelBuilder.Entity<Contato>(static entity =>
@@ -77,6 +95,13 @@ namespace HoraMarcada.Data
                 entity.HasOne(static c => c.Pessoa)
                     .WithMany(static p => p.Contatos)
                     .HasForeignKey(static c => c.PessoaId)
+                    .IsRequired(false)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(static c => c.Estabelecimento)
+                    .WithMany(static e => e.Contatos)
+                    .HasForeignKey(static c => c.EstabelecimentoId)
+                    .IsRequired(false)
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
@@ -92,14 +117,11 @@ namespace HoraMarcada.Data
 
                 entity.Property(static f => f.CPF)
                     .HasMaxLength(14)
-                    .IsRequired();
+                    .IsRequired(false);
 
+                // No MySQL/MariaDB, índice UNIQUE em coluna NULL permite múltiplos NULLs
                 entity.HasIndex(static f => f.CPF)
                     .IsUnique();
-
-                entity.Property(static f => f.Responsavel)
-                    .HasMaxLength(150)
-                    .IsRequired();
 
                 entity.HasOne(static f => f.Pessoa)
                     .WithMany(static p => p.Filiados)
