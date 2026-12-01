@@ -154,5 +154,61 @@ CREATE TABLE `Enderecos` (
 INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
 VALUES ('20261130224850_AtualizaEstrutura', '10.0.14');
 
+ALTER TABLE `Agendamentos` DROP COLUMN `Ativo`;
+
+ALTER TABLE `Agendamentos` ADD `DataHoraFim` datetime(6) NOT NULL DEFAULT '0001-01-01 00:00:00.000000';
+
+ALTER TABLE `Agendamentos` ADD `EstabelecimentoId` int NULL;
+
+ALTER TABLE `Agendamentos` ADD `ServicoId` int NULL;
+
+ALTER TABLE `Agendamentos` ADD `Status` int NOT NULL DEFAULT 0;
+
+CREATE TABLE `Estabelecimentos` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `Nome` varchar(150) NOT NULL,
+    `Endereco` varchar(250) NULL,
+    PRIMARY KEY (`Id`)
+);
+
+CREATE TABLE `Bloqueios` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `EstabelecimentoId` int NOT NULL,
+    `DataHoraInicio` datetime(6) NOT NULL,
+    `DataHoraFim` datetime(6) NOT NULL,
+    `Motivo` varchar(200) NULL,
+    PRIMARY KEY (`Id`),
+    CONSTRAINT `FK_Bloqueios_Estabelecimentos_EstabelecimentoId` FOREIGN KEY (`EstabelecimentoId`) REFERENCES `Estabelecimentos` (`Id`) ON DELETE CASCADE
+);
+
+CREATE TABLE `HorariosFuncionamento` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `EstabelecimentoId` int NOT NULL,
+    `DiaSemana` int NOT NULL,
+    `HoraAbertura` time(6) NOT NULL,
+    `HoraFechamento` time(6) NOT NULL,
+    PRIMARY KEY (`Id`),
+    CONSTRAINT `FK_HorariosFuncionamento_Estabelecimentos_EstabelecimentoId` FOREIGN KEY (`EstabelecimentoId`) REFERENCES `Estabelecimentos` (`Id`) ON DELETE CASCADE
+);
+
+CREATE TABLE `Servicos` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `Nome` varchar(150) NOT NULL,
+    `DuracaoMinutos` int NOT NULL,
+    `Valor` decimal(18,2) NOT NULL,
+    `EstabelecimentoId` int NOT NULL,
+    PRIMARY KEY (`Id`),
+    CONSTRAINT `FK_Servicos_Estabelecimentos_EstabelecimentoId` FOREIGN KEY (`EstabelecimentoId`) REFERENCES `Estabelecimentos` (`Id`) ON DELETE CASCADE
+);
+
+CREATE INDEX `IX_Bloqueios_EstabelecimentoId` ON `Bloqueios` (`EstabelecimentoId`);
+
+CREATE INDEX `IX_HorariosFuncionamento_EstabelecimentoId` ON `HorariosFuncionamento` (`EstabelecimentoId`);
+
+CREATE INDEX `IX_Servicos_EstabelecimentoId` ON `Servicos` (`EstabelecimentoId`);
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261201184037_RegrasAgendamento', '10.0.14');
+
 COMMIT;
 

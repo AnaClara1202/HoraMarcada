@@ -29,7 +29,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
     });
-
+builder.Services.AddScoped<HoraMarcada.Services.AgendamentoService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

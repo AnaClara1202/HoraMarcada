@@ -1,4 +1,5 @@
 @model IEnumerable<HoraMarcada.Models.Agendamento>
+@using HoraMarcada.Models
 
 @{
     ViewData["Title"] = "Agendamentos";
@@ -112,24 +113,42 @@
             background-color: rgba(222, 217, 226, 0.22);
         }
 
-    .badge-ativo {
-        background-color: rgba(117, 201, 200, 0.2);
-        color: #1f7a79;
-        border: 1px solid var(--hm-aqua);
+    .badge-status {
         border-radius: 999px;
         padding: 0.3rem 0.75rem;
         font-weight: 600;
         font-size: 0.78rem;
+        display: inline-block;
     }
 
-    .badge-inativo {
+    .badge-pendente {
+        background-color: rgba(192, 185, 221, 0.35);
+        color: #4b4273;
+        border: 1px solid var(--hm-periwinkle);
+    }
+
+    .badge-confirmado {
+        background-color: rgba(128, 161, 212, 0.2);
+        color: #2f4f85;
+        border: 1px solid var(--hm-wisteria);
+    }
+
+    .badge-concluido {
+        background-color: rgba(117, 201, 200, 0.22);
+        color: #1f7a79;
+        border: 1px solid var(--hm-aqua);
+    }
+
+    .badge-cancelado {
+        background-color: #fff5f5;
+        color: #b42318;
+        border: 1px solid #f1b5b5;
+    }
+
+    .badge-faltou {
         background-color: var(--hm-lavender);
         color: var(--hm-muted);
         border: 1px solid var(--hm-periwinkle);
-        border-radius: 999px;
-        padding: 0.3rem 0.75rem;
-        font-weight: 600;
-        font-size: 0.78rem;
     }
 
     .badge-nota {
@@ -209,6 +228,22 @@
         </div>
 
         <div class="agendamento-body">
+            @if (TempData["Sucesso"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["Sucesso"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+            }
+
+            @if (TempData["Erro"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["Erro"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+            }
+
             @if (Model != null && Model.Any())
             {
                 <div class="table-responsive">
@@ -229,9 +264,24 @@
                         <tbody>
                             @foreach (var item in Model)
                             {
+                                var statusClass = item.Status switch
+                                {
+                                    StatusAgendamento.Confirmado => "badge-confirmado",
+                                    StatusAgendamento.Concluido => "badge-concluido",
+                                    StatusAgendamento.Cancelado => "badge-cancelado",
+                                    StatusAgendamento.Faltou => "badge-faltou",
+                                    _ => "badge-pendente"
+                                };
+
                                 <tr>
                                     <td class="fw-semibold">@item.NomeCliente</td>
-                                    <td>@item.DataHora.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>
+                                        <div>@item.DataHora.ToString("dd/MM/yyyy HH:mm")</div>
+                                        @if (item.DataHoraFim > item.DataHora)
+                                        {
+                                            <div class="text-muted small">até @item.DataHoraFim.ToString("HH:mm")</div>
+                                        }
+                                    </td>
                                     <td>@item.TipoServico</td>
                                     <td>@item.Profissional</td>
                                     <td>@item.Local</td>
@@ -247,19 +297,20 @@
                                         }
                                     </td>
                                     <td>
-                                        @if (item.Ativo)
-                                        {
-                                            <span class="badge-ativo">Ativo</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge-inativo">Inativo</span>
-                                        }
+                                        <span class="badge-status @statusClass">@item.Status</span>
                                     </td>
                                     <td class="text-end text-nowrap">
                                         <a asp-action="Details" asp-route-id="@item.Id" class="btn-hm-action btn-hm-details">Detalhes</a>
                                         <a asp-action="Edit" asp-route-id="@item.Id" class="btn-hm-action btn-hm-edit">Editar</a>
-                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn-hm-action btn-hm-delete">Excluir</a>
+
+                                        @if (item.Status != StatusAgendamento.Cancelado && item.Status != StatusAgendamento.Concluido)
+                                        {
+                                            <form asp-action="Cancelar" asp-route-id="@item.Id" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Deseja realmente cancelar este agendamento?');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn-hm-action btn-hm-delete">Cancelar</button>
+                                            </form>
+                                        }
                                     </td>
                                 </tr>
                             }

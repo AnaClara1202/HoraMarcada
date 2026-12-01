@@ -1,4 +1,5 @@
 ﻿@model HoraMarcada.Models.Agendamento
+@using HoraMarcada.Models
 
 @{
     ViewData["Title"] = "Editar Agendamento";
@@ -103,27 +104,6 @@
         border-radius: 0 12px 12px 0;
     }
 
-    .status-box {
-        background-color: var(--hm-floral);
-        border: 1.5px solid var(--hm-lavender);
-        border-radius: 12px;
-        padding: 0.75rem 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        height: 46px;
-    }
-
-    .form-check-input:checked {
-        background-color: var(--hm-aqua);
-        border-color: var(--hm-aqua);
-    }
-
-    .form-check-input:focus {
-        box-shadow: 0 0 0 3px rgba(117, 201, 200, 0.35);
-        border-color: var(--hm-aqua);
-    }
-
     .agendamento-footer {
         display: flex;
         justify-content: flex-end;
@@ -177,6 +157,7 @@
         <div class="agendamento-body">
             <form asp-action="Edit" method="post">
                 <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="PessoaId" />
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
 
                 <div class="section-title">Dados do Agendamento</div>
@@ -196,6 +177,26 @@
 
                 <div class="section-title">Detalhes do Serviço</div>
                 <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label asp-for="EstabelecimentoId" class="form-label">Estabelecimento</label>
+                        <select asp-for="EstabelecimentoId"
+                                asp-items="ViewBag.Estabelecimentos"
+                                class="form-select">
+                            <option value="">Selecione um estabelecimento...</option>
+                        </select>
+                        <span asp-validation-for="EstabelecimentoId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ServicoId" class="form-label">Serviço</label>
+                        <select asp-for="ServicoId"
+                                asp-items="ViewBag.Servicos"
+                                class="form-select">
+                            <option value="">Selecione um serviço...</option>
+                        </select>
+                        <span asp-validation-for="ServicoId" class="text-danger small"></span>
+                    </div>
+
                     <div class="col-md-4">
                         <label asp-for="TipoServico" class="form-label">Tipo de Serviço</label>
                         <input asp-for="TipoServico" class="form-control" />
@@ -246,10 +247,22 @@
                 </div>
 
                 <div class="section-title">Status e Avaliação</div>
-                <div class="row g-3 align-items-end">
+                <div class="row g-3 align-items-start">
+                    <div class="col-md-6">
+                        <label asp-for="Status" class="form-label">Status</label>
+                        <select asp-for="Status"
+                                id="statusSelect"
+                                asp-items="Html.GetEnumSelectList<StatusAgendamento>()"
+                                class="form-select"></select>
+                        <span asp-validation-for="Status" class="text-danger small"></span>
+                    </div>
+
                     <div class="col-md-6">
                         <label asp-for="Avaliacao" class="form-label">Avaliação (opcional)</label>
-                        <select asp-for="Avaliacao" class="form-select">
+                        <select asp-for="Avaliacao"
+                                id="avaliacaoSelect"
+                                class="form-select"
+                                disabled="@(Model.Status != StatusAgendamento.Concluido)">
                             <option value="">Sem avaliação</option>
                             <option value="1">1 - Muito ruim</option>
                             <option value="2">2 - Ruim</option>
@@ -257,17 +270,8 @@
                             <option value="4">4 - Bom</option>
                             <option value="5">5 - Excelente</option>
                         </select>
+                        <div class="form-text">Disponível apenas quando o status for Concluído.</div>
                         <span asp-validation-for="Avaliacao" class="text-danger small"></span>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">Situação</label>
-                        <div class="status-box">
-                            <label asp-for="Ativo" class="mb-0 fw-semibold">Agendamento Ativo</label>
-                            <div class="form-check form-switch m-0">
-                                <input asp-for="Ativo" class="form-check-input" type="checkbox" role="switch" />
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -284,4 +288,21 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        (function () {
+            const statusSelect = document.getElementById('statusSelect');
+            const avaliacaoSelect = document.getElementById('avaliacaoSelect');
+            const STATUS_CONCLUIDO = '@((int)StatusAgendamento.Concluido)';
+
+            function atualizarAvaliacao() {
+                const concluido = statusSelect.value === STATUS_CONCLUIDO;
+                avaliacaoSelect.disabled = !concluido;
+                if (!concluido) {
+                    avaliacaoSelect.value = '';
+                }
+            }
+
+            statusSelect.addEventListener('change', atualizarAvaliacao);
+        })();
+    </script>
 }

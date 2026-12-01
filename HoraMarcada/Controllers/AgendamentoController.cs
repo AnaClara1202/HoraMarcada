@@ -1,6 +1,6 @@
-using System.Security.Claims;
 using HoraMarcada.Data;
 using HoraMarcada.Models;
+using HoraMarcada.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,64 +12,54 @@ namespace HoraMarcada.Controllers
     public class AgendamentoController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly AgendamentoService _agendamentoService;
 
-        public AgendamentoController(AppDbContext context)
+        public AgendamentoController(AppDbContext context, AgendamentoService agendamentoService)
         {
             _context = context;
+            _agendamentoService = agendamentoService;
         }
 
-        private int? ObterPessoaIdLogada()
+        private async Task PopularListasAsync(int? estabelecimentoId = null, int? servicoId = null)
         {
-            var valorClaim = User.FindFirstValue("PessoaId");
-            return int.TryParse(valorClaim, out var pessoaId) ? pessoaId : null;
-        }
+            var estabelecimentos = await _context.Estabelecimentos
+                .OrderBy(e => e.Nome)
+                .ToListAsync();
 
-        private async Task CarregarFiliadosSelectListAsync(int pessoaId, int? filiadoSelecionadoId = null)
-        {
-            var filiados = await _context.Filiados
-                .Where(f => f.PessoaId == pessoaId)
-                .OrderBy(f => f.Nome)
-                .ThenBy(f => f.Sobrenome)
-                .Select(f => new
+            var servicos = await _context.Servicos
+                .OrderBy(s => s.Nome)
+                .Select(s => new
                 {
-                    f.Id,
-                    NomeCompleto = f.Nome + " " + f.Sobrenome
+                    s.Id,
+                    Descricao = $"{s.Nome} ({s.DuracaoMinutos} min — {s.Valor:C})"
                 })
                 .ToListAsync();
 
-            ViewBag.FiliadoId = new SelectList(filiados, "Id", "NomeCompleto", filiadoSelecionadoId);
+            ViewBag.Estabelecimentos = new SelectList(estabelecimentos, "Id", "Nome", estabelecimentoId);
+            ViewBag.Servicos = new SelectList(servicos, "Id", "Descricao", servicoId);
         }
 
-        // GET: Agendamento (1.2 - Apenas agendamentos da pessoa logada)
+        // GET: Agendamento
         public async Task<IActionResult> Index()
         {
-            var pessoaId = ObterPessoaIdLogada();
-            if (pessoaId == null) return Forbid();
-
             var agendamentos = await _context.Agendamentos
-                .Include(a => a.Pessoa)
-                .Include(a => a.Filiado)
-                .Where(a => a.PessoaId == pessoaId.Value)
-                .OrderBy(static a => a.DataHora)
+                .OrderByDescending(a => a.DataHora)
                 .ToListAsync();
 
             return View(agendamentos);
         }
 
-        // GET: Agendamento/Details/5 (1.3 - Só do próprio dono)
+        // GET: Agendamento/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null) return NotFound();
-
-            var pessoaId = ObterPessoaIdLogada();
-            if (pessoaId == null) return Forbid();
+            if (id == null)
+                return NotFound();
 
             var agendamento = await _context.Agendamentos
-                .Include(a => a.Pessoa)
-                .Include(a => a.Filiado)
-                .FirstOrDefaultAsync(a => a.Id == id && a.PessoaId == pessoaId.Value);
+                .FirstOrDefaultAsync(m => m.Id == id);
 
-            if (agendamento == null) return NotFound();
+            if (agendamento == null)
+                return NotFound();
 
             return View(agendamento);
         }
@@ -77,158 +67,171 @@ namespace HoraMarcada.Controllers
         // GET: Agendamento/Create
         public async Task<IActionResult> Create()
         {
-            var pessoaId = ObterPessoaIdLogada();
-            if (pessoaId == null) return Forbid();
+            await PopularListasAsync();
 
-            await CarregarFiliadosSelectListAsync(pessoaId.Value);
-            return View();
+            return View(new Agendamento
+            {
+                DataHora = DateTime.Now.AddHours(1),
+                Status = StatusAgendamento.Pendente
+            });
         }
 
-        // POST: Agendamento/Create (2.1 e 2.3)
+        // POST: Agendamento/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(
-            [Bind("NomeCliente,DataHora,Ativo,Local,Profissional,TipoServico,ValorServico,TaxaReservaPercentual,TaxaCancelamento,Avaliacao,FiliadoId")]
-            Agendamento agendamento)
+        public async Task<IActionResult> Create(Agendamento agendamento)
         {
-            var pessoaId = ObterPessoaIdLogada();
-            if (pessoaId == null) return Forbid();
+            // Regra 8: Não permite avaliar na criação
+            agendamento.Avaliacao = null;
 
-            agendamento.PessoaId = pessoaId.Value;
-
-            if (agendamento.FiliadoId.HasValue)
+            if (!ModelState.IsValid)
             {
-                var filiadoValido = await _context.Filiados
-                    .AnyAsync(f => f.Id == agendamento.FiliadoId.Value && f.PessoaId == pessoaId.Value);
-
-                if (!filiadoValido)
-                {
-                    ModelState.AddModelError(nameof(Agendamento.FiliadoId), "O dependente selecionado não pertence ao usuário logado.");
-                }
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                return View(agendamento);
             }
 
-            if (ModelState.IsValid)
+            // Regras 1, 2, 3, 5 e 6
+            var (sucesso, erro) = await _agendamentoService.ValidarEPrepararAsync(agendamento);
+            if (!sucesso)
             {
-                _context.Add(agendamento);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                ModelState.AddModelError(string.Empty, erro!);
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                return View(agendamento);
             }
 
-            await CarregarFiliadosSelectListAsync(pessoaId.Value, agendamento.FiliadoId);
-            return View(agendamento);
+            _context.Add(agendamento);
+            await _context.SaveChangesAsync();
+
+            TempData["Sucesso"] = "Agendamento criado com sucesso.";
+            return RedirectToAction(nameof(Index));
         }
 
-        // GET: Agendamento/Edit/5 (1.3 - Só do próprio dono)
+        // GET: Agendamento/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null) return NotFound();
+            if (id == null)
+                return NotFound();
 
-            var pessoaId = ObterPessoaIdLogada();
-            if (pessoaId == null) return Forbid();
+            var agendamento = await _context.Agendamentos.FindAsync(id);
+            if (agendamento == null)
+                return NotFound();
 
-            var agendamento = await _context.Agendamentos
-                .FirstOrDefaultAsync(a => a.Id == id && a.PessoaId == pessoaId.Value);
-
-            if (agendamento == null) return NotFound();
-
-            await CarregarFiliadosSelectListAsync(pessoaId.Value, agendamento.FiliadoId);
+            await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
             return View(agendamento);
         }
 
-        // POST: Agendamento/Edit/5 (1.3, 2.1 e 2.3)
+        // POST: Agendamento/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(
-            int id,
-            [Bind("Id,NomeCliente,DataHora,Ativo,Local,Profissional,TipoServico,ValorServico,TaxaReservaPercentual,TaxaCancelamento,Avaliacao,FiliadoId")]
-            Agendamento agendamento)
+        public async Task<IActionResult> Edit(int id, Agendamento agendamento)
         {
-            if (id != agendamento.Id) return NotFound();
+            if (id != agendamento.Id)
+                return NotFound();
 
-            var pessoaId = ObterPessoaIdLogada();
-            if (pessoaId == null) return Forbid();
-
-            var agendamentoExistente = await _context.Agendamentos
+            var existente = await _context.Agendamentos
                 .AsNoTracking()
-                .FirstOrDefaultAsync(a => a.Id == id && a.PessoaId == pessoaId.Value);
+                .FirstOrDefaultAsync(a => a.Id == id);
 
-            if (agendamentoExistente == null) return NotFound();
+            if (existente == null)
+                return NotFound();
 
-            agendamento.PessoaId = agendamentoExistente.PessoaId ?? pessoaId.Value;
-
-            if (agendamento.FiliadoId.HasValue)
+            // Regra 8: Só permite avaliar se o status for Concluido
+            if (agendamento.Avaliacao.HasValue && agendamento.Status != StatusAgendamento.Concluido)
             {
-                var filiadoValido = await _context.Filiados
-                    .AnyAsync(f => f.Id == agendamento.FiliadoId.Value && f.PessoaId == pessoaId.Value);
-
-                if (!filiadoValido)
-                {
-                    ModelState.AddModelError(nameof(Agendamento.FiliadoId), "O dependente selecionado não pertence ao usuário logado.");
-                }
+                ModelState.AddModelError(nameof(agendamento.Avaliacao),
+                    "Só é possível avaliar agendamentos com status Concluído.");
             }
 
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                try
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                return View(agendamento);
+            }
+
+            // Se o usuário mudou o status para Cancelado pela tela de edição, aplica a Regra 7
+            if (agendamento.Status == StatusAgendamento.Cancelado && existente.Status != StatusAgendamento.Cancelado)
+            {
+                var (cancelado, erroCancelamento) = await _agendamentoService.CancelarAsync(id);
+                if (!cancelado)
                 {
-                    _context.Update(agendamento);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!await AgendamentoPertenceAoUsuarioAsync(agendamento.Id, pessoaId.Value))
-                        return NotFound();
-                    throw;
+                    ModelState.AddModelError(string.Empty, erroCancelamento!);
+                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                    return View(agendamento);
                 }
 
+                TempData["Sucesso"] = "Agendamento cancelado com sucesso.";
                 return RedirectToAction(nameof(Index));
             }
 
-            await CarregarFiliadosSelectListAsync(pessoaId.Value, agendamento.FiliadoId);
-            return View(agendamento);
-        }
+            // Revalida regras de horário se data, estabelecimento ou serviço foram alterados
+            var alterouHorarioOuServico =
+                agendamento.DataHora != existente.DataHora ||
+                agendamento.EstabelecimentoId != existente.EstabelecimentoId ||
+                agendamento.ServicoId != existente.ServicoId;
 
-        // GET: Agendamento/Delete/5 (1.3 - Só do próprio dono)
-        public async Task<IActionResult> Delete(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var pessoaId = ObterPessoaIdLogada();
-            if (pessoaId == null) return Forbid();
-
-            var agendamento = await _context.Agendamentos
-                .Include(a => a.Pessoa)
-                .Include(a => a.Filiado)
-                .FirstOrDefaultAsync(a => a.Id == id && a.PessoaId == pessoaId.Value);
-
-            if (agendamento == null) return NotFound();
-
-            return View(agendamento);
-        }
-
-        // POST: Agendamento/Delete/5 (1.3 - Só do próprio dono)
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            var pessoaId = ObterPessoaIdLogada();
-            if (pessoaId == null) return Forbid();
-
-            var agendamento = await _context.Agendamentos
-                .FirstOrDefaultAsync(a => a.Id == id && a.PessoaId == pessoaId.Value);
-
-            if (agendamento != null)
+            if (alterouHorarioOuServico)
             {
-                _context.Agendamentos.Remove(agendamento);
-                await _context.SaveChangesAsync();
+                var (sucesso, erro) = await _agendamentoService.ValidarEPrepararAsync(agendamento);
+                if (!sucesso)
+                {
+                    ModelState.AddModelError(string.Empty, erro!);
+                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                    return View(agendamento);
+                }
             }
+            else
+            {
+                agendamento.DataHoraFim = existente.DataHoraFim;
+            }
+
+            _context.Update(agendamento);
+            await _context.SaveChangesAsync();
+
+            TempData["Sucesso"] = "Agendamento atualizado com sucesso.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // POST: Agendamento/Cancelar/5 (Regra 7: cancela sem excluir do banco)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancelar(int id)
+        {
+            var (sucesso, erro) = await _agendamentoService.CancelarAsync(id);
+            if (!sucesso)
+                TempData["Erro"] = erro;
+            else
+                TempData["Sucesso"] = "Agendamento cancelado com sucesso.";
 
             return RedirectToAction(nameof(Index));
         }
 
-        private Task<bool> AgendamentoPertenceAoUsuarioAsync(int id, int pessoaId)
+        // POST: Agendamento/Avaliar/5 (Regra 8: avaliação isolada)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Avaliar(int id, int nota)
         {
-            return _context.Agendamentos.AnyAsync(e => e.Id == id && e.PessoaId == pessoaId);
+            var (sucesso, erro) = await _agendamentoService.AvaliarAsync(id, nota);
+            if (!sucesso)
+                TempData["Erro"] = erro;
+            else
+                TempData["Sucesso"] = "Avaliação registrada com sucesso.";
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // GET: Agendamento/HorariosLivres?estabelecimentoId=1&servicoId=1&data=2026-12-05 (Regra 4)
+        [HttpGet]
+        public async Task<IActionResult> HorariosLivres(int estabelecimentoId, int servicoId, DateTime data)
+        {
+            var slots = await _agendamentoService.ObterHorariosLivresAsync(estabelecimentoId, servicoId, data);
+
+            var resultado = slots.Select(s => new
+            {
+                valor = s.ToString("yyyy-MM-ddTHH:mm"),
+                texto = s.ToString("HH:mm")
+            });
+
+            return Json(resultado);
         }
     }
 }
