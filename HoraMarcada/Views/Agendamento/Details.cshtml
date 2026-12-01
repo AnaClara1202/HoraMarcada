@@ -1,4 +1,4 @@
-﻿@model HoraMarcada.Models.Agendamento
+@model HoraMarcada.Models.Agendamento
 
 @{
     ViewData["Title"] = "Detalhes do Agendamento";
@@ -217,20 +217,22 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <div class="detail-box">
-                        <div class="detail-label">Valor do Serviço</div>
+                        <div class="detail-label">Valor cobrado</div>
                         <div class="detail-value">@Model.ValorServico.ToString("C")</div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="detail-box">
-                        <div class="detail-label">Taxa de Reserva</div>
-                        <div class="detail-value">@Model.TaxaReservaPercentual.ToString("0.##")%</div>
+                        <div class="detail-label">Situação</div>
+                        <div class="detail-value">
+                            <span class="badge @Model.Status.CorBadge()">@Model.Status.Nome()</span>
+                        </div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="detail-box">
-                        <div class="detail-label">Taxa de Cancelamento</div>
-                        <div class="detail-value">@Model.TaxaCancelamento.ToString("C")</div>
+                        <div class="detail-label">Serviço cadastrado</div>
+                        <div class="detail-value">@(Model.Servico?.Nome ?? "—")</div>
                     </div>
                 </div>
                 <div class="col-md-3">

@@ -1,0 +1,53 @@
+@model HoraMarcada.Models.HorarioFuncionamento
+@using System.Globalization
+@{
+    var editando = Model.Id > 0;
+    ViewData["Title"] = editando ? "Editar horário" : "Novo horário";
+    var ptBR = new CultureInfo("pt-BR");
+    // Segunda a domingo, com o nome em português
+    var dias = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+                       DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday }
+        .Select(d => new SelectListItem(ptBR.DateTimeFormat.GetDayName(d), ((int)d).ToString(), d == Model.DiaSemana));
+}
+
+<h1 class="h3 mb-3">Painel da empresa</h1>
+<partial name="_PainelMenu" />
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h5 mb-3">@ViewData["Title"]</h2>
+
+        <form asp-action="@(editando ? "Edit" : "Create")" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="EstabelecimentoId" class="form-label"></label>
+                    <select asp-for="EstabelecimentoId" asp-items="ViewBag.Estabelecimentos" class="form-select"></select>
+                    <span asp-validation-for="EstabelecimentoId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="DiaSemana" class="form-label"></label>
+                    <select name="DiaSemana" id="DiaSemana" asp-items="dias" class="form-select text-capitalize"></select>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label asp-for="HoraInicio" class="form-label"></label>
+                    <input name="HoraInicio" id="HoraInicio" type="time" class="form-control" value="@Model.HoraInicio.ToString(@"hh\:mm")" />
+                    <span asp-validation-for="HoraInicio" class="text-danger small"></span>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label asp-for="HoraFim" class="form-label"></label>
+                    <input name="HoraFim" id="HoraFim" type="time" class="form-control" value="@Model.HoraFim.ToString(@"hh\:mm")" />
+                    <span asp-validation-for="HoraFim" class="text-danger small"></span>
+                </div>
+            </div>
+            <p class="text-muted small">Atende em dois turnos? Cadastre dois horários para o mesmo dia (ex.: 08:00–12:00 e 13:00–18:00).</p>
+
+            <div class="d-flex gap-2">
+                <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+                <button type="submit" class="btn btn-primary">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>

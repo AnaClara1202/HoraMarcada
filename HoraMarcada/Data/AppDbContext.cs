@@ -15,6 +15,11 @@ namespace HoraMarcada.Data
         public DbSet<Pessoa> Pessoas { get; set; }
         public DbSet<Filiado> Filiados { get; set; }
         public DbSet<Endereco> Enderecos { get; set; }
+        public DbSet<Empresa> Empresas { get; set; }
+        public DbSet<Estabelecimento> Estabelecimentos { get; set; }
+        public DbSet<Servico> Servicos { get; set; }
+        public DbSet<HorarioFuncionamento> HorariosFuncionamento { get; set; }
+        public DbSet<Bloqueio> Bloqueios { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -36,6 +41,11 @@ namespace HoraMarcada.Data
                 entity.Property(static u => u.Status)
                     .HasMaxLength(30)
                     .IsRequired();
+
+                // Usuários que já existem no banco viram "Cliente"
+                entity.Property(static u => u.Tipo)
+                    .HasDefaultValue(TipoUsuario.Cliente)
+                    .HasSentinel((TipoUsuario)0);
             });
 
             modelBuilder.Entity<Pessoa>(static entity =>
@@ -112,13 +122,87 @@ namespace HoraMarcada.Data
                 entity.Property(static a => a.TipoServico).HasMaxLength(150).IsRequired();
 
                 entity.Property(static a => a.ValorServico).HasPrecision(18, 2);
-                entity.Property(static a => a.TaxaReservaPercentual).HasPrecision(5, 2);
-                entity.Property(static a => a.TaxaCancelamento).HasPrecision(18, 2);
+
+                entity.Property(static a => a.Status)
+                    .HasDefaultValue(StatusAgendamento.Pendente)
+                    .HasSentinel((StatusAgendamento)0);
+
+                entity.HasOne(static a => a.Servico)
+                    .WithMany(static sv => sv.Agendamentos)
+                    .HasForeignKey(static a => a.ServicoId)
+                    .OnDelete(DeleteBehavior.SetNull);
 
                 entity.HasOne(static a => a.Pessoa)
                     .WithMany(static p => p.Agendamentos)
                     .HasForeignKey(static a => a.PessoaId)
                     .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // ===== Lado da Empresa =====
+
+            modelBuilder.Entity<Empresa>(static entity =>
+            {
+                entity.Property(static e => e.NomeFantasia).HasMaxLength(150).IsRequired();
+                entity.Property(static e => e.RazaoSocial).HasMaxLength(200).IsRequired();
+                entity.Property(static e => e.CNPJ).HasMaxLength(18).IsRequired();
+                entity.Property(static e => e.Slug).HasMaxLength(160).IsRequired();
+
+                entity.HasIndex(static e => e.CNPJ).IsUnique();
+                entity.HasIndex(static e => e.Slug).IsUnique();
+
+                // 1:1 com Usuario
+                entity.HasOne(static e => e.Usuario)
+                    .WithOne(static u => u.Empresa)
+                    .HasForeignKey<Empresa>(static e => e.UsuarioId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Estabelecimento>(static entity =>
+            {
+                entity.Property(static e => e.Nome).HasMaxLength(150).IsRequired();
+
+                entity.HasOne(static e => e.Empresa)
+                    .WithMany(static emp => emp.Estabelecimentos)
+                    .HasForeignKey(static e => e.EmpresaId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(static e => e.Endereco)
+                    .WithMany()
+                    .HasForeignKey(static e => e.EnderecoId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<Servico>(static entity =>
+            {
+                entity.Property(static sv => sv.Nome).HasMaxLength(150).IsRequired();
+                entity.Property(static sv => sv.Preco).HasPrecision(18, 2);
+                entity.Property(static sv => sv.TaxaReservaPercentual).HasPrecision(5, 2);
+                entity.Property(static sv => sv.TaxaCancelamento).HasPrecision(18, 2);
+
+                entity.HasOne(static sv => sv.Estabelecimento)
+                    .WithMany(static e => e.Servicos)
+                    .HasForeignKey(static sv => sv.EstabelecimentoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<HorarioFuncionamento>(static entity =>
+            {
+                entity.ToTable("HorariosFuncionamento");
+
+                entity.HasOne(static h => h.Estabelecimento)
+                    .WithMany(static e => e.Horarios)
+                    .HasForeignKey(static h => h.EstabelecimentoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Bloqueio>(static entity =>
+            {
+                entity.Property(static b => b.Motivo).HasMaxLength(150).IsRequired();
+
+                entity.HasOne(static b => b.Estabelecimento)
+                    .WithMany(static e => e.Bloqueios)
+                    .HasForeignKey(static b => b.EstabelecimentoId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }

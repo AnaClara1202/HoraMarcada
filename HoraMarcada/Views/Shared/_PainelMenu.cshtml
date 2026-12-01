@@ -1,0 +1,21 @@
+@{
+    var atual = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Ativo(string controller) => atual == controller ? "active" : "";
+}
+
+<ul class="nav nav-pills mb-4 flex-wrap gap-1">
+    <li class="nav-item"><a class="nav-link @Ativo("Empresa")" asp-controller="Empresa" asp-action="Index">Agenda</a></li>
+    <li class="nav-item"><a class="nav-link @Ativo("Estabelecimento")" asp-controller="Estabelecimento" asp-action="Index">Estabelecimentos</a></li>
+    <li class="nav-item"><a class="nav-link @Ativo("Servico")" asp-controller="Servico" asp-action="Index">Serviços</a></li>
+    <li class="nav-item"><a class="nav-link @Ativo("Horario")" asp-controller="Horario" asp-action="Index">Horários</a></li>
+    <li class="nav-item"><a class="nav-link @Ativo("Bloqueio")" asp-controller="Bloqueio" asp-action="Index">Bloqueios</a></li>
+</ul>
+
+@if (TempData["Mensagem"] is string mensagem)
+{
+    <div class="alert alert-success">@mensagem</div>
+}
+@if (TempData["Erro"] is string erro)
+{
+    <div class="alert alert-danger">@erro</div>
+}

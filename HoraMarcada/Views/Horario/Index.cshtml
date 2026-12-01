@@ -1,0 +1,58 @@
+@model IEnumerable<HoraMarcada.Models.HorarioFuncionamento>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Horários de funcionamento";
+    var ptBR = new CultureInfo("pt-BR");
+}
+
+<h1 class="h3 mb-3">Painel da empresa</h1>
+<partial name="_PainelMenu" />
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 mb-0">Horários de funcionamento</h2>
+            <div class="d-flex gap-2">
+                <form method="get">
+                    <select name="estabelecimentoId" asp-items="ViewBag.Estabelecimentos" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">Todos os estabelecimentos</option>
+                    </select>
+                </form>
+                <a asp-action="Create" asp-route-estabelecimentoId="@ViewBag.EstabelecimentoId" class="btn btn-primary btn-sm text-nowrap">+ Novo horário</a>
+            </div>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <p class="text-muted mb-0">Nenhum horário cadastrado.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr><th>Estabelecimento</th><th>Dia</th><th>Início</th><th>Fim</th><th class="text-end">Ações</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var h in Model)
+                        {
+                            <tr>
+                                <td>@h.Estabelecimento?.Nome</td>
+                                <td class="text-capitalize">@ptBR.DateTimeFormat.GetDayName(h.DiaSemana)</td>
+                                <td>@h.HoraInicio.ToString(@"hh\:mm")</td>
+                                <td>@h.HoraFim.ToString(@"hh\:mm")</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                                    <form asp-action="Delete" asp-route-id="@h.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Excluir este horário?');">
+                                        <button class="btn btn-sm btn-outline-danger">Excluir</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,64 @@
+@model IEnumerable<HoraMarcada.Models.Servico>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Serviços";
+    var ptBR = new CultureInfo("pt-BR");
+}
+
+<h1 class="h3 mb-3">Painel da empresa</h1>
+<partial name="_PainelMenu" />
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 mb-0">Serviços</h2>
+            <div class="d-flex gap-2">
+                <form method="get" class="d-flex gap-2">
+                    <select name="estabelecimentoId" asp-items="ViewBag.Estabelecimentos" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">Todos os estabelecimentos</option>
+                    </select>
+                </form>
+                <a asp-action="Create" asp-route-estabelecimentoId="@ViewBag.EstabelecimentoId" class="btn btn-primary btn-sm text-nowrap">+ Novo serviço</a>
+            </div>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <p class="text-muted mb-0">Nenhum serviço cadastrado.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Serviço</th><th>Estabelecimento</th><th>Duração</th><th>Preço</th>
+                            <th>Taxa reserva</th><th>Taxa cancelamento</th><th>Situação</th><th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@s.Nome</td>
+                                <td>@s.Estabelecimento?.Nome</td>
+                                <td>@s.DuracaoMinutos min</td>
+                                <td>@s.Preco.ToString("C", ptBR)</td>
+                                <td>@s.TaxaReservaPercentual.ToString("0.##")%</td>
+                                <td>@s.TaxaCancelamento.ToString("C", ptBR)</td>
+                                <td><span class="badge @(s.Ativo ? "bg-success" : "bg-secondary")">@(s.Ativo ? "Ativo" : "Inativo")</span></td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                                    <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Excluir este serviço?');">
+                                        <button class="btn btn-sm btn-outline-danger">Excluir</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,58 @@
+@model HoraMarcada.Models.Bloqueio
+@{
+    var editando = Model.Id > 0;
+    ViewData["Title"] = editando ? "Editar bloqueio" : "Novo bloqueio";
+}
+
+<h1 class="h3 mb-3">Painel da empresa</h1>
+<partial name="_PainelMenu" />
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h5 mb-3">@ViewData["Title"]</h2>
+
+        <form asp-action="@(editando ? "Edit" : "Create")" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="EstabelecimentoId" class="form-label"></label>
+                    <select asp-for="EstabelecimentoId" asp-items="ViewBag.Estabelecimentos" class="form-select"></select>
+                    <span asp-validation-for="EstabelecimentoId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Motivo" class="form-label"></label>
+                    <input asp-for="Motivo" class="form-control" list="motivos" placeholder="Ex.: Feriado, Folga" />
+                    <datalist id="motivos">
+                        <option value="Feriado"></option>
+                        <option value="Folga"></option>
+                        <option value="Manutenção"></option>
+                    </datalist>
+                    <span asp-validation-for="Motivo" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Inicio" class="form-label"></label>
+                    <input asp-for="Inicio" type="datetime-local" class="form-control" />
+                    <span asp-validation-for="Inicio" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Fim" class="form-label"></label>
+                    <input asp-for="Fim" type="datetime-local" class="form-control" />
+                    <span asp-validation-for="Fim" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+                <button type="submit" class="btn btn-primary">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

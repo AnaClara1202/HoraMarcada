@@ -202,7 +202,7 @@
     <div class="agendamento-card">
         <div class="agendamento-header">
             <div>
-                <h1>Agendamentos</h1>
+                <h1>Meus agendamentos</h1>
                 <p>Gerencie os horários, serviços e valores registrados no HoraMarcada.</p>
             </div>
             <a asp-action="Create" class="btn-hm-new">+ Novo Agendamento</a>
@@ -247,14 +247,7 @@
                                         }
                                     </td>
                                     <td>
-                                        @if (item.Ativo)
-                                        {
-                                            <span class="badge-ativo">Ativo</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge-inativo">Inativo</span>
-                                        }
+                                        <span class="badge @item.Status.CorBadge()">@item.Status.Nome()</span>
                                     </td>
                                     <td class="text-end text-nowrap">
                                         <a asp-action="Details" asp-route-id="@item.Id" class="btn-hm-action btn-hm-details">Detalhes</a>
