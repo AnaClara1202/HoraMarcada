@@ -45,9 +45,9 @@ namespace HoraMarcada.Models
         public Pessoa? Pessoa { get; set; }
 
         public int? EstabelecimentoId { get; set; }
-        // public Estabelecimento? Estabelecimento { get; set; }
+        public Estabelecimento? Estabelecimento { get; set; }
 
         public int? ServicoId { get; set; }
-        // public Servico? Servico { get; set; }
+        public Servico? Servico { get; set; }
     }
 }

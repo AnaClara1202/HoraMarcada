@@ -1,0 +1,59 @@
+@model IEnumerable<HoraMarcada.Models.Bloqueio>
+@{
+    ViewData["Title"] = "Bloqueios";
+}
+
+<h1 class="h3 mb-3">Painel da empresa</h1>
+<partial name="_PainelMenu" />
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h5 mb-0">Bloqueios</h2>
+                <div class="text-muted small">Feriados, folgas e outros períodos sem atendimento.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <form method="get">
+                    <select name="estabelecimentoId" asp-items="ViewBag.Estabelecimentos" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">Todos os estabelecimentos</option>
+                    </select>
+                </form>
+                <a asp-action="Create" asp-route-estabelecimentoId="@ViewBag.EstabelecimentoId" class="btn btn-primary btn-sm text-nowrap">+ Novo bloqueio</a>
+            </div>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <p class="text-muted mb-0">Nenhum bloqueio cadastrado.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr><th>Estabelecimento</th><th>Início</th><th>Fim</th><th>Motivo</th><th class="text-end">Ações</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in Model)
+                        {
+                            <tr>
+                                <td>@b.Estabelecimento?.Nome</td>
+                                <td>@b.DataHoraInicio.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@b.DataHoraFim.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@b.Motivo</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                                    <form asp-action="Delete" asp-route-id="@b.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Excluir este bloqueio?');">
+                                        <button class="btn btn-sm btn-outline-danger">Excluir</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

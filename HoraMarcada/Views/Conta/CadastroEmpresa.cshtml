@@ -1,0 +1,79 @@
+@model HoraMarcada.ViewModels.CadastroEmpresaViewModel
+@{
+    ViewData["Title"] = "Cadastrar Empresa";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="text-center mb-1">Cadastrar minha empresa</h2>
+                <p class="text-center text-muted mb-4">Crie o acesso da empresa e o primeiro estabelecimento.</p>
+
+                <form asp-action="CadastroEmpresa" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <h5 class="mb-3">Empresa</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="NomeFantasia" class="form-label"></label>
+                            <input asp-for="NomeFantasia" class="form-control" placeholder="Ex.: Barbearia do Zé" />
+                            <span asp-validation-for="NomeFantasia" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="RazaoSocial" class="form-label"></label>
+                            <input asp-for="RazaoSocial" class="form-control" />
+                            <span asp-validation-for="RazaoSocial" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="CNPJ" class="form-label"></label>
+                        <input asp-for="CNPJ" class="form-control" placeholder="00.000.000/0000-00" />
+                        <span asp-validation-for="CNPJ" class="text-danger small"></span>
+                    </div>
+
+                    <h5 class="mt-4 mb-3">Primeiro estabelecimento</h5>
+                    <div class="mb-3">
+                        <label asp-for="NomeEstabelecimento" class="form-label"></label>
+                        <input asp-for="NomeEstabelecimento" class="form-control" placeholder="Ex.: Unidade Centro" />
+                        <span asp-validation-for="NomeEstabelecimento" class="text-danger small"></span>
+                    </div>
+                    <partial name="_EnderecoCampos" model="Model" />
+
+                    <h5 class="mt-4 mb-3">Acesso</h5>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" placeholder="contato@empresa.com" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Senha" class="form-label"></label>
+                            <input asp-for="Senha" class="form-control" />
+                            <span asp-validation-for="Senha" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ConfirmarSenha" class="form-label"></label>
+                            <input asp-for="ConfirmarSenha" class="form-control" />
+                            <span asp-validation-for="ConfirmarSenha" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Cadastrar empresa</button>
+                </form>
+
+                <hr class="my-4" />
+                <p class="text-center mb-0">
+                    É cliente? <a asp-action="Cadastro">Criar conta de cliente</a> ·
+                    Já tem conta? <a asp-action="Login">Entrar</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
