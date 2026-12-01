@@ -26,4 +26,5 @@ public class Pessoa
     public ICollection<Contato> Contatos { get; set; } = new List<Contato>();
     public ICollection<Filiado> Filiados { get; set; } = new List<Filiado>();
     public ICollection<Agendamento> Agendamentos { get; set; } = new List<Agendamento>();
+    public Contato? Contato { get; set; }
 }

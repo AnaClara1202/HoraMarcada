@@ -94,6 +94,9 @@ namespace HoraMarcada.Migrations
                     b.Property<int>("PessoaId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PessoaId1")
+                        .HasColumnType("int");
+
                     b.Property<string>("TelefoneFixo")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
@@ -105,6 +108,9 @@ namespace HoraMarcada.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PessoaId");
+
+                    b.HasIndex("PessoaId1")
+                        .IsUnique();
 
                     b.ToTable("Contatos");
                 });
@@ -284,6 +290,10 @@ namespace HoraMarcada.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("HoraMarcada.Models.Pessoa", null)
+                        .WithOne("Contato")
+                        .HasForeignKey("HoraMarcada.Models.Contato", "PessoaId1");
+
                     b.Navigation("Pessoa");
                 });
 
@@ -312,6 +322,8 @@ namespace HoraMarcada.Migrations
             modelBuilder.Entity("HoraMarcada.Models.Pessoa", b =>
                 {
                     b.Navigation("Agendamentos");
+
+                    b.Navigation("Contato");
 
                     b.Navigation("Contatos");
 
