@@ -34,6 +34,9 @@ namespace HoraMarcada.Migrations
                     b.Property<DateTime>("DataHora")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int?>("FiliadoId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Local")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -70,6 +73,8 @@ namespace HoraMarcada.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FiliadoId");
 
                     b.HasIndex("PessoaId");
 
@@ -268,10 +273,16 @@ namespace HoraMarcada.Migrations
 
             modelBuilder.Entity("HoraMarcada.Models.Agendamento", b =>
                 {
+                    b.HasOne("HoraMarcada.Models.Filiado", "Filiado")
+                        .WithMany()
+                        .HasForeignKey("FiliadoId");
+
                     b.HasOne("HoraMarcada.Models.Pessoa", "Pessoa")
                         .WithMany("Agendamentos")
                         .HasForeignKey("PessoaId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Filiado");
 
                     b.Navigation("Pessoa");
                 });
