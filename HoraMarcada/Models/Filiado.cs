@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using HoraMarcada.Validation;
 
 namespace HoraMarcada.Models;
 
@@ -19,16 +21,16 @@ public class Filiado
     [Display(Name = "Data de nascimento")]
     public DateTime DataNascimento { get; set; }
 
-    [Required(ErrorMessage = "O CPF é obrigatório.")]
     [MaxLength(14)]
-    public string CPF { get; set; } = string.Empty;
-
-    [Required(ErrorMessage = "O responsável é obrigatório.")]
-    [MaxLength(150)]
-    public string Responsavel { get; set; } = string.Empty;
+    [CpfValido(ErrorMessage = "Informe um CPF válido.")]
+    public string? CPF { get; set; }
 
     // Cliente responsável (chave estrangeira para Pessoa)
     [Display(Name = "Responsável")]
     public int PessoaId { get; set; }
     public Pessoa? Pessoa { get; set; }
+
+    [NotMapped]
+    [Display(Name = "Responsável")]
+    public string NomeResponsavel => Pessoa?.NomeCompleto ?? string.Empty;
 }

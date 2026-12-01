@@ -10,7 +10,10 @@ namespace HoraMarcada.Models
         [MaxLength(150)]
         public string Nome { get; set; } = string.Empty;
 
-        [MaxLength(250)]
-        public string? Endereco { get; set; }
+        [Display(Name = "Endereço")]
+        public int? EnderecoId { get; set; }
+        public Endereco? Endereco { get; set; }
+
+        public ICollection<Contato> Contatos { get; set; } = new List<Contato>();
     }
 }

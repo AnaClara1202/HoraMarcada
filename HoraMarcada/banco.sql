@@ -154,6 +154,15 @@ CREATE TABLE `Enderecos` (
 INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
 VALUES ('20261130224850_AtualizaEstrutura', '10.0.14');
 
+ALTER TABLE `Agendamentos` ADD `FiliadoId` int NULL;
+
+CREATE INDEX `IX_Agendamentos_FiliadoId` ON `Agendamentos` (`FiliadoId`);
+
+ALTER TABLE `Agendamentos` ADD CONSTRAINT `FK_Agendamentos_Filiados_FiliadoId` FOREIGN KEY (`FiliadoId`) REFERENCES `Filiados` (`Id`);
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261130234950_AdicionaAtivoEFiliadoIdAgendamento', '10.0.14');
+
 ALTER TABLE `Agendamentos` DROP COLUMN `Ativo`;
 
 ALTER TABLE `Agendamentos` ADD `DataHoraFim` datetime(6) NOT NULL DEFAULT '0001-01-01 00:00:00.000000';
@@ -209,6 +218,42 @@ CREATE INDEX `IX_Servicos_EstabelecimentoId` ON `Servicos` (`EstabelecimentoId`)
 
 INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
 VALUES ('20261201184037_RegrasAgendamento', '10.0.14');
+
+ALTER TABLE `Contatos` ADD `PessoaId1` int NULL;
+
+CREATE UNIQUE INDEX `IX_Contatos_PessoaId1` ON `Contatos` (`PessoaId1`);
+
+ALTER TABLE `Contatos` ADD CONSTRAINT `FK_Contatos_Pessoas_PessoaId1` FOREIGN KEY (`PessoaId1`) REFERENCES `Pessoas` (`Id`);
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261201185445_AdicionaContatoLimpo', '10.0.14');
+
+ALTER TABLE `Contatos` DROP CONSTRAINT `FK_Contatos_Pessoas_PessoaId1`;
+
+DROP INDEX IX_Contatos_PessoaId1 ON Contatos;
+
+ALTER TABLE `Estabelecimentos` DROP COLUMN `Endereco`;
+
+ALTER TABLE `Contatos` CHANGE `PessoaId1` `EstabelecimentoId` int NULL;
+
+ALTER TABLE `Pessoas` ADD `EnderecoId` int NULL;
+
+ALTER TABLE `Estabelecimentos` ADD `EnderecoId` int NULL;
+
+CREATE INDEX `IX_Pessoas_EnderecoId` ON `Pessoas` (`EnderecoId`);
+
+CREATE INDEX `IX_Estabelecimentos_EnderecoId` ON `Estabelecimentos` (`EnderecoId`);
+
+CREATE INDEX `IX_Contatos_EstabelecimentoId` ON `Contatos` (`EstabelecimentoId`);
+
+ALTER TABLE `Contatos` ADD CONSTRAINT `FK_Contatos_Estabelecimentos_EstabelecimentoId` FOREIGN KEY (`EstabelecimentoId`) REFERENCES `Estabelecimentos` (`Id`);
+
+ALTER TABLE `Estabelecimentos` ADD CONSTRAINT `FK_Estabelecimentos_Enderecos_EnderecoId` FOREIGN KEY (`EnderecoId`) REFERENCES `Enderecos` (`Id`);
+
+ALTER TABLE `Pessoas` ADD CONSTRAINT `FK_Pessoas_Enderecos_EnderecoId` FOREIGN KEY (`EnderecoId`) REFERENCES `Enderecos` (`Id`);
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261201203406_AjustesModelos', '10.0.14');
 
 COMMIT;
 

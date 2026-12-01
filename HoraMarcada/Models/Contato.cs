@@ -1,38 +1,42 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace HoraMarcada.Models
 {
-    public class Contato
+    public class Contato : IValidatableObject
     {
-        [Key]
         public int Id { get; set; }
 
+        [MaxLength(20)]
         [Display(Name = "Telefone Fixo")]
-        [Phone(ErrorMessage = "Informe um telefone fixo válido.")]
-        [StringLength(20, ErrorMessage = "O telefone fixo deve ter no máximo 20 caracteres.")]
         public string? TelefoneFixo { get; set; }
 
+        [MaxLength(20)]
         [Display(Name = "WhatsApp")]
-        [Phone(ErrorMessage = "Informe um número de WhatsApp válido.")]
-        [StringLength(20, ErrorMessage = "O WhatsApp deve ter no máximo 20 caracteres.")]
         public string? Whatsapp { get; set; }
 
-        [Display(Name = "Celular")]
         [Required(ErrorMessage = "O celular é obrigatório.")]
-        [Phone(ErrorMessage = "Informe um número de celular válido.")]
-        [StringLength(20, ErrorMessage = "O celular deve ter no máximo 20 caracteres.")]
+        [MaxLength(20)]
         public string Celular { get; set; } = string.Empty;
 
-        [Display(Name = "Comercial")]
-        [Phone(ErrorMessage = "Informe um telefone comercial válido.")]
-        [StringLength(20, ErrorMessage = "O telefone comercial deve ter no máximo 20 caracteres.")]
+        [MaxLength(20)]
         public string? Comercial { get; set; }
 
-        [Required]
-        public int PessoaId { get; set; }
-
-        [ForeignKey("PessoaId")]
+        [Display(Name = "Pessoa")]
+        public int? PessoaId { get; set; }
         public Pessoa? Pessoa { get; set; }
+
+        [Display(Name = "Estabelecimento")]
+        public int? EstabelecimentoId { get; set; }
+        public Estabelecimento? Estabelecimento { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (!PessoaId.HasValue && !EstabelecimentoId.HasValue)
+            {
+                yield return new ValidationResult(
+                    "O contato deve estar vinculado a uma Pessoa ou a um Estabelecimento.",
+                    new[] { nameof(PessoaId), nameof(EstabelecimentoId) });
+            }
+        }
     }
 }
