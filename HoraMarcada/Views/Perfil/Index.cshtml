@@ -1,0 +1,219 @@
+﻿@model HoraMarcada.Models.Pessoa
+@using HoraMarcada.Models
+
+@{
+    ViewData["Title"] = "Meu Perfil";
+    var dependentes = ViewBag.Dependentes as List<Filiado> ?? new List<Filiado>();
+    var novoDependente = ViewBag.NovoDependente as Filiado ?? new Filiado
+    {
+        Responsavel = $"{Model.Nome} {Model.Sobrenome}".Trim(),
+        DataNascimento = DateTime.Today.AddYears(-10)
+    };
+}
+
+<style>
+    :root {
+        --hm-floral: #F7F4EA;
+        --hm-lavender: #DED9E2;
+        --hm-periwinkle: #C0B9DD;
+        --hm-wisteria: #80A1D4;
+        --hm-aqua: #75C9C8;
+        --hm-text: #2D3142;
+        --hm-muted: #6C7280;
+    }
+
+    body {
+        background-color: var(--hm-floral);
+        color: var(--hm-text);
+    }
+
+    .perfil-wrapper {
+        max-width: 960px;
+        margin: 2rem auto;
+    }
+
+    .perfil-card {
+        background: #ffffff;
+        border: 1px solid var(--hm-lavender);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(128, 161, 212, 0.14);
+        margin-bottom: 1.5rem;
+    }
+
+    .perfil-header {
+        background: linear-gradient(135deg, var(--hm-wisteria) 0%, var(--hm-periwinkle) 55%, var(--hm-aqua) 100%);
+        padding: 1.75rem 2.25rem;
+        color: #ffffff;
+    }
+
+    .perfil-body {
+        padding: 1.75rem 2.25rem;
+    }
+
+    .section-title {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--hm-wisteria);
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid var(--hm-lavender);
+    }
+
+    .form-label {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--hm-text);
+        margin-bottom: 0.35rem;
+    }
+
+    .form-control {
+        border: 1.5px solid var(--hm-lavender);
+        border-radius: 12px;
+        padding: 0.6rem 0.85rem;
+        background-color: #fcfbfd;
+        color: var(--hm-text);
+    }
+
+        .form-control:focus {
+            border-color: var(--hm-wisteria);
+            background-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(192, 185, 221, 0.35);
+        }
+
+    .btn-hm-primary {
+        background: linear-gradient(135deg, var(--hm-wisteria), var(--hm-aqua));
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 0.6rem 1.5rem;
+        font-weight: 600;
+    }
+
+        .btn-hm-primary:hover {
+            color: #ffffff;
+        }
+</style>
+
+<div class="perfil-wrapper">
+    <div class="perfil-card">
+        <div class="perfil-header">
+            <h1 class="h3 fw-bold mb-1">Meu Perfil</h1>
+            <p class="mb-0 opacity-90">Gerencie seus dados e os dependentes habilitados para agendamento.</p>
+        </div>
+
+        <div class="perfil-body">
+            @if (TempData["Sucesso"] != null)
+            {
+                <div class="alert alert-success rounded-3">@TempData["Sucesso"]</div>
+            }
+
+            @if (TempData["ErroDependente"] != null)
+            {
+                <div class="alert alert-danger rounded-3">@TempData["ErroDependente"]</div>
+            }
+
+            <div class="section-title">Meus Dados</div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="small text-muted">Nome completo</div>
+                    <div class="fw-semibold">@Model.Nome @Model.Sobrenome</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="small text-muted">E-mail</div>
+                    <div class="fw-semibold">@(Model.Usuario?.Email ?? User.Identity?.Name)</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="small text-muted">CPF</div>
+                    <div class="fw-semibold">@Model.CPF</div>
+                </div>
+            </div>
+
+            <div class="section-title">Dependentes Cadastrados</div>
+            @if (dependentes.Count == 0)
+            {
+                <p class="text-muted mb-4">Você ainda não cadastrou nenhum dependente.</p>
+            }
+            else
+            {
+                <div class="table-responsive mb-4">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>CPF</th>
+                                <th>Nascimento</th>
+                                <th>Responsável</th>
+                                <th class="text-end">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var dep in dependentes)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@dep.Nome @dep.Sobrenome</td>
+                                    <td>@dep.CPF</td>
+                                    <td>@dep.DataNascimento.ToString("dd/MM/yyyy")</td>
+                                    <td>@dep.Responsavel</td>
+                                    <td class="text-end">
+                                        <form asp-action="RemoverDependente" asp-route-id="@dep.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-3">Remover</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <div class="section-title">Adicionar Dependente</div>
+            <form asp-action="AdicionarDependente" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="Nome" class="form-label">Nome</label>
+                        <input id="Nome" name="Nome" value="@novoDependente.Nome" class="form-control" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="Sobrenome" class="form-label">Sobrenome</label>
+                        <input id="Sobrenome" name="Sobrenome" value="@novoDependente.Sobrenome" class="form-control" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="CPF" class="form-label">CPF</label>
+                        <input id="CPF" name="CPF" value="@novoDependente.CPF" class="form-control" required />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="DataNascimento" class="form-label">Data de nascimento</label>
+                        <input id="DataNascimento" name="DataNascimento" type="date"
+                               value="@novoDependente.DataNascimento.ToString("yyyy-MM-dd")" class="form-control" required />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="Responsavel" class="form-label">Responsável</label>
+                        <input id="Responsavel" name="Responsavel" value="@novoDependente.Responsavel" class="form-control" required />
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a asp-controller="Agendamento" asp-action="Create" class="btn btn-light border rounded-3">Ir para Agendamento</a>
+                    <button type="submit" class="btn btn-hm-primary">Salvar Dependente</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

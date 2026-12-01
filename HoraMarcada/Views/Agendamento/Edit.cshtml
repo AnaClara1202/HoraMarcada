@@ -181,13 +181,21 @@
 
                 <div class="section-title">Dados do Agendamento</div>
                 <div class="row g-3 mb-4">
-                    <div class="col-md-7">
+                    <div class="col-md-5">
                         <label asp-for="NomeCliente" class="form-label">Nome do Cliente</label>
                         <input asp-for="NomeCliente" class="form-control" />
                         <span asp-validation-for="NomeCliente" class="text-danger small"></span>
                     </div>
 
-                    <div class="col-md-5">
+                    <div class="col-md-4">
+                        <label asp-for="FiliadoId" class="form-label">Dependente (opcional)</label>
+                        <select asp-for="FiliadoId" asp-items="ViewBag.FiliadoId" class="form-select">
+                            <option value="">Para mim mesmo</option>
+                        </select>
+                        <span asp-validation-for="FiliadoId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-3">
                         <label asp-for="DataHora" class="form-label">Data e Hora</label>
                         <input asp-for="DataHora" type="datetime-local" value="@Model.DataHora.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
                         <span asp-validation-for="DataHora" class="text-danger small"></span>
