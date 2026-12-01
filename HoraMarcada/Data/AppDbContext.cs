@@ -15,7 +15,10 @@ namespace HoraMarcada.Data
         public DbSet<Pessoa> Pessoas { get; set; }
         public DbSet<Filiado> Filiados { get; set; }
         public DbSet<Endereco> Enderecos { get; set; }
-
+        public DbSet<Estabelecimento> Estabelecimentos { get; set; }
+        public DbSet<Servico> Servicos { get; set; }
+        public DbSet<HorarioFuncionamento> HorariosFuncionamento { get; set; }
+        public DbSet<Bloqueio> Bloqueios { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

@@ -13,6 +13,8 @@ namespace HoraMarcada.Models
         [Required(ErrorMessage = "A data e hora são obrigatórias.")]
         public DateTime DataHora { get; set; }
 
+        public DateTime DataHoraFim { get; set; }
+
         [Required(ErrorMessage = "O tipo de serviço é obrigatório.")]
         [MaxLength(150)]
         public string TipoServico { get; set; } = string.Empty;
@@ -37,9 +39,15 @@ namespace HoraMarcada.Models
         [Range(1, 5, ErrorMessage = "A avaliação deve ser entre 1 e 5.")]
         public int? Avaliacao { get; set; }
 
-        public bool Ativo { get; set; } = true;
+        public StatusAgendamento Status { get; set; } = StatusAgendamento.Pendente;
 
         public int? PessoaId { get; set; }
         public Pessoa? Pessoa { get; set; }
+
+        public int? EstabelecimentoId { get; set; }
+        // public Estabelecimento? Estabelecimento { get; set; }
+
+        public int? ServicoId { get; set; }
+        // public Servico? Servico { get; set; }
     }
 }
