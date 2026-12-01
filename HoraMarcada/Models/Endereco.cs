@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace HoraMarcada.Models;
 
@@ -32,4 +33,10 @@ public class Endereco
     [Required(ErrorMessage = "Informe a UF.")]
     [StringLength(2, MinimumLength = 2)]
     public string Uf { get; set; } = string.Empty;
+
+    [NotMapped]
+    public string EnderecoCompleto =>
+        string.IsNullOrWhiteSpace(Complemento)
+            ? $"{Logradouro}, {Numero} - {Bairro}, {Cidade}/{Uf} ({Cep})"
+            : $"{Logradouro}, {Numero} ({Complemento}) - {Bairro}, {Cidade}/{Uf} ({Cep})";
 }

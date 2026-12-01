@@ -1,4 +1,5 @@
 @model HoraMarcada.Models.Agendamento
+@using HoraMarcada.Models
 
 @{
     ViewData["Title"] = "Novo Agendamento";
@@ -103,26 +104,43 @@
         border-radius: 0 12px 12px 0;
     }
 
-    .status-box {
+    .slots-box {
         background-color: var(--hm-floral);
         border: 1.5px solid var(--hm-lavender);
-        border-radius: 12px;
-        padding: 0.75rem 1rem;
+        border-radius: 14px;
+        padding: 1rem;
+        min-height: 76px;
+    }
+
+    .slots-grid {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        height: 46px;
+        flex-wrap: wrap;
+        gap: 0.55rem;
     }
 
-    .form-check-input:checked {
-        background-color: var(--hm-aqua);
-        border-color: var(--hm-aqua);
+    .slot-btn {
+        background-color: #ffffff;
+        color: var(--hm-text);
+        border: 1.5px solid var(--hm-lavender);
+        border-radius: 10px;
+        padding: 0.45rem 0.9rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
     }
 
-    .form-check-input:focus {
-        box-shadow: 0 0 0 3px rgba(117, 201, 200, 0.35);
-        border-color: var(--hm-aqua);
-    }
+        .slot-btn:hover {
+            border-color: var(--hm-wisteria);
+            background-color: rgba(128, 161, 212, 0.12);
+        }
+
+        .slot-btn.active {
+            background: linear-gradient(135deg, var(--hm-wisteria), var(--hm-aqua));
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(128, 161, 212, 0.35);
+        }
 
     .agendamento-footer {
         display: flex;
@@ -171,23 +189,23 @@
     <div class="agendamento-card">
         <div class="agendamento-header">
             <h1>Novo Agendamento</h1>
-            <p>Preencha as informações abaixo para registrar um horário no HoraMarcada.</p>
+            <p>Escolha o estabelecimento, o serviço e um horário livre disponível.</p>
         </div>
 
         <div class="agendamento-body">
             <form asp-action="Create" method="post">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
 
-                <!-- Seção 1: Cliente e Horário -->
+                <!-- Seção 1: Cliente, Dependente, Estabelecimento e Serviço -->
                 <div class="section-title">Dados do Agendamento</div>
                 <div class="row g-3 mb-4">
-                    <div class="col-md-5">
+                    <div class="col-md-6">
                         <label asp-for="NomeCliente" class="form-label">Nome do Cliente</label>
                         <input asp-for="NomeCliente" class="form-control" placeholder="Ex: Maria Oliveira" />
                         <span asp-validation-for="NomeCliente" class="text-danger small"></span>
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label asp-for="FiliadoId" class="form-label">Dependente (opcional)</label>
                         <select asp-for="FiliadoId" asp-items="ViewBag.FiliadoId" class="form-select">
                             <option value="">Para mim mesmo</option>
@@ -195,15 +213,56 @@
                         <span asp-validation-for="FiliadoId" class="text-danger small"></span>
                     </div>
 
-                    <div class="col-md-3">
-                        <label asp-for="DataHora" class="form-label">Data e Hora</label>
-                        <input asp-for="DataHora" type="datetime-local" class="form-control" />
+                    <div class="col-md-6">
+                        <label asp-for="EstabelecimentoId" class="form-label">Estabelecimento</label>
+                        <select asp-for="EstabelecimentoId"
+                                id="estabelecimentoSelect"
+                                asp-items="ViewBag.Estabelecimentos"
+                                class="form-select">
+                            <option value="">Selecione um estabelecimento...</option>
+                        </select>
+                        <span asp-validation-for="EstabelecimentoId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="ServicoId" class="form-label">Serviço</label>
+                        <select asp-for="ServicoId"
+                                id="servicoSelect"
+                                asp-items="ViewBag.Servicos"
+                                class="form-select">
+                            <option value="">Selecione um serviço...</option>
+                        </select>
+                        <span asp-validation-for="ServicoId" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <!-- Seção 2: Data e Horários Livres -->
+                <div class="section-title">Data e Horários Livres</div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label for="dataDiaInput" class="form-label">Dia do Atendimento</label>
+                        <input id="dataDiaInput"
+                               type="date"
+                               class="form-control"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                               value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+
+                    <div class="col-md-8">
+                        <label class="form-label">Horários Disponíveis</label>
+                        <input asp-for="DataHora" id="dataHoraHidden" type="hidden" />
+                        <div class="slots-box">
+                            <div id="slotsMensagem" class="text-muted small">
+                                Selecione o estabelecimento, o serviço e o dia para ver os horários livres.
+                            </div>
+                            <div id="slotsContainer" class="slots-grid mt-1"></div>
+                        </div>
                         <span asp-validation-for="DataHora" class="text-danger small"></span>
                     </div>
                 </div>
 
-                <!-- Seção 2: Serviço -->
-                <div class="section-title">Detalhes do Serviço</div>
+                <!-- Seção 3: Detalhes do Serviço -->
+                <div class="section-title">Detalhes do Atendimento</div>
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
                         <label asp-for="TipoServico" class="form-label">Tipo de Serviço</label>
@@ -224,7 +283,7 @@
                     </div>
                 </div>
 
-                <!-- Seção 3: Valores -->
+                <!-- Seção 4: Valores -->
                 <div class="section-title">Valores e Taxas</div>
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
@@ -255,30 +314,23 @@
                     </div>
                 </div>
 
-                <!-- Seção 4: Avaliação e Status -->
+                <!-- Seção 5: Status e Avaliação -->
                 <div class="section-title">Status e Avaliação</div>
-                <div class="row g-3 align-items-end">
+                <div class="row g-3 align-items-start">
                     <div class="col-md-6">
-                        <label asp-for="Avaliacao" class="form-label">Avaliação (opcional)</label>
-                        <select asp-for="Avaliacao" class="form-select">
-                            <option value="">Sem avaliação</option>
-                            <option value="1">1 - Muito ruim</option>
-                            <option value="2">2 - Ruim</option>
-                            <option value="3">3 - Regular</option>
-                            <option value="4">4 - Bom</option>
-                            <option value="5">5 - Excelente</option>
-                        </select>
-                        <span asp-validation-for="Avaliacao" class="text-danger small"></span>
+                        <label asp-for="Status" class="form-label">Status</label>
+                        <select asp-for="Status"
+                                asp-items="Html.GetEnumSelectList<StatusAgendamento>()"
+                                class="form-select"></select>
+                        <span asp-validation-for="Status" class="text-danger small"></span>
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label">Situação</label>
-                        <div class="status-box">
-                            <label asp-for="Ativo" class="mb-0 fw-semibold">Agendamento Ativo</label>
-                            <div class="form-check form-switch m-0">
-                                <input asp-for="Ativo" class="form-check-input" type="checkbox" role="switch" checked />
-                            </div>
-                        </div>
+                        <label asp-for="Avaliacao" class="form-label">Avaliação</label>
+                        <select asp-for="Avaliacao" class="form-select" disabled>
+                            <option value="">Disponível após conclusão</option>
+                        </select>
+                        <div class="form-text">A avaliação só pode ser registrada quando o status for Concluído.</div>
                     </div>
                 </div>
 
@@ -295,4 +347,66 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        (function() {
+            const estSelect = document.getElementById('estabelecimentoSelect');
+            const srvSelect = document.getElementById('servicoSelect');
+            const dataInput = document.getElementById('dataDiaInput');
+            const dataHoraHidden = document.getElementById('dataHoraHidden');
+            const slotsContainer = document.getElementById('slotsContainer');
+            const slotsMensagem = document.getElementById('slotsMensagem');
+
+            async function carregarHorariosLivres() {
+                const estId = estSelect.value;
+                const srvId = srvSelect.value;
+                const data = dataInput.value;
+
+                slotsContainer.innerHTML = '';
+                dataHoraHidden.value = '';
+
+                if (!estId || !srvId || !data) {
+                    slotsMensagem.textContent = 'Selecione o estabelecimento, o serviço e o dia para ver os horários livres.';
+                    slotsMensagem.style.display = 'block';
+                    return;
+                }
+
+                slotsMensagem.textContent = 'Buscando horários livres...';
+                slotsMensagem.style.display = 'block';
+
+                try {
+                    const url = `/Agendamento/HorariosLivres?estabelecimentoId=${encodeURIComponent(estId)}&servicoId=${encodeURIComponent(srvId)}&data=${encodeURIComponent(data)}`;
+                    const resp = await fetch(url);
+                    const slots = await resp.json();
+
+                    if (!slots || slots.length === 0) {
+                        slotsMensagem.textContent = 'Nenhum horário livre disponível para esta data.';
+                        return;
+                    }
+
+                    slotsMensagem.style.display = 'none';
+
+                    slots.forEach(slot => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'slot-btn';
+                        btn.textContent = slot.texto;
+
+                        btn.addEventListener('click', () => {
+                            document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('active'));
+                            btn.classList.add('active');
+                            dataHoraHidden.value = slot.valor;
+                        });
+
+                        slotsContainer.appendChild(btn);
+                    });
+                } catch (e) {
+                    slotsMensagem.textContent = 'Erro ao carregar horários livres. Tente novamente.';
+                }
+            }
+
+            estSelect.addEventListener('change', carregarHorariosLivres);
+            srvSelect.addEventListener('change', carregarHorariosLivres);
+            dataInput.addEventListener('change', carregarHorariosLivres);
+        })();
+    </script>
 }
