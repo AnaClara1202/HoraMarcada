@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -37,9 +38,11 @@ namespace HoraMarcada.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            var emailLimpo = model.Email.Trim();
+
             var usuario = await _context.Usuarios
                 .Include(u => u.Pessoa)
-                .FirstOrDefaultAsync(u => u.Email == model.Email);
+                .FirstOrDefaultAsync(u => u.Email == emailLimpo);
 
             if (usuario == null)
             {
@@ -75,13 +78,17 @@ namespace HoraMarcada.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
-            if (await _context.Usuarios.AnyAsync(u => u.Email == model.Email))
+            var emailLimpo = model.Email.Trim();
+            var cpfLimpo = Regex.Replace(model.CPF, "[^0-9]", "");
+
+            if (await _context.Usuarios.AnyAsync(u => u.Email == emailLimpo))
             {
                 ModelState.AddModelError("Email", "Este e-mail já está cadastrado.");
                 return View(model);
             }
 
-            if (await _context.Pessoas.AnyAsync(p => p.CPF == model.CPF))
+            // Compara removendo máscara de registros antigos e evita duplicidade com ou sem pontuação
+            if (await _context.Pessoas.AnyAsync(p => p.CPF.Replace(".", "").Replace("-", "") == cpfLimpo))
             {
                 ModelState.AddModelError("CPF", "Este CPF já está cadastrado.");
                 return View(model);
@@ -89,7 +96,7 @@ namespace HoraMarcada.Controllers
 
             var usuario = new Usuario
             {
-                Email = model.Email.Trim(),
+                Email = emailLimpo,
                 DataCriacao = DateTime.Now,
                 Status = "Ativo"
             };
@@ -99,7 +106,7 @@ namespace HoraMarcada.Controllers
             {
                 Nome = model.Nome.Trim(),
                 Sobrenome = model.Sobrenome.Trim(),
-                CPF = model.CPF.Trim(),
+                CPF = cpfLimpo,
                 DataNascimento = model.DataNascimento,
                 Usuario = usuario
             };

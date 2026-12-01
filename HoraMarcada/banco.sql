@@ -154,6 +154,15 @@ CREATE TABLE `Enderecos` (
 INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
 VALUES ('20261130224850_AtualizaEstrutura', '10.0.14');
 
+ALTER TABLE `Agendamentos` ADD `FiliadoId` int NULL;
+
+CREATE INDEX `IX_Agendamentos_FiliadoId` ON `Agendamentos` (`FiliadoId`);
+
+ALTER TABLE `Agendamentos` ADD CONSTRAINT `FK_Agendamentos_Filiados_FiliadoId` FOREIGN KEY (`FiliadoId`) REFERENCES `Filiados` (`Id`);
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261130234950_AdicionaAtivoEFiliadoIdAgendamento', '10.0.14');
+
 ALTER TABLE `Agendamentos` DROP COLUMN `Ativo`;
 
 ALTER TABLE `Agendamentos` ADD `DataHoraFim` datetime(6) NOT NULL DEFAULT '0001-01-01 00:00:00.000000';

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using HoraMarcada.Validation;
 
 namespace HoraMarcada.Models;
 
@@ -21,6 +22,7 @@ public class Filiado
 
     [Required(ErrorMessage = "O CPF é obrigatório.")]
     [MaxLength(14)]
+    [CpfValido(ErrorMessage = "Informe um CPF válido.")]
     public string CPF { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "O responsável é obrigatório.")]

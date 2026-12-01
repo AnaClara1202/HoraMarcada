@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using HoraMarcada.Validation;
 
 namespace HoraMarcada.Models;
 
@@ -16,6 +17,7 @@ public class Pessoa
 
     [Required(ErrorMessage = "O CPF é obrigatório.")]
     [MaxLength(14)]
+    [CpfValido(ErrorMessage = "Informe um CPF válido.")]
     public string CPF { get; set; } = string.Empty;
 
     public DateTime DataNascimento { get; set; }
