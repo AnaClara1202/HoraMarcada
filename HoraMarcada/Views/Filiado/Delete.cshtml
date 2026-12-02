@@ -1,0 +1,33 @@
+﻿@model HoraMarcada.Models.Filiado
+
+@{
+    ViewData["Title"] = "Detalhes do Dependente";
+}
+
+<div class="container my-4" style="max-width: 720px;">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header text-white py-3 px-4" style="background: linear-gradient(135deg, #80A1D4, #75C9C8);">
+            <h1 class="h4 mb-0 fw-bold">Detalhes do Dependente</h1>
+        </div>
+        <div class="card-body p-4">
+            <dl class="row mb-0">
+                <dt class="col-sm-4 text-muted">Nome Completo</dt>
+                <dd class="col-sm-8 fw-semibold">@Model.Nome @Model.Sobrenome</dd>
+
+                <dt class="col-sm-4 text-muted">Data de Nascimento</dt>
+                <dd class="col-sm-8">@Model.DataNascimento.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-4 text-muted">CPF</dt>
+                <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.CPF) ? "Não informado" : Model.CPF)</dd>
+
+                <dt class="col-sm-4 text-muted">Titular Responsável</dt>
+                <dd class="col-sm-8">@(Model.Pessoa?.NomeCompleto ?? $"Pessoa #{Model.PessoaId}")</dd>
+            </dl>
+
+            <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                <a asp-action="Index" class="btn btn-light rounded-3">Voltar</a>
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary rounded-3">Editar</a>
+            </div>
+        </div>
+    </div>
+</div>

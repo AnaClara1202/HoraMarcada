@@ -1,0 +1,157 @@
+﻿@model HoraMarcada.Models.Filiado
+
+@{
+    ViewData["Title"] = "Editar Dependente";
+    bool ehAdmin = User.IsInRole("Admin");
+}
+
+<style>
+    :root {
+        --hm-floral: #F7F4EA;
+        --hm-lavender: #DED9E2;
+        --hm-periwinkle: #C0B9DD;
+        --hm-wisteria: #80A1D4;
+        --hm-aqua: #75C9C8;
+        --hm-text: #2D3142;
+    }
+
+    body {
+        background-color: var(--hm-floral);
+        color: var(--hm-text);
+    }
+
+    .hm-wrapper {
+        max-width: 720px;
+        margin: 2rem auto;
+    }
+
+    .hm-card {
+        background: #ffffff;
+        border: 1px solid var(--hm-lavender);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(128, 161, 212, 0.14);
+    }
+
+    .hm-header {
+        background: linear-gradient(135deg, var(--hm-wisteria) 0%, var(--hm-periwinkle) 55%, var(--hm-aqua) 100%);
+        padding: 1.85rem 2.25rem;
+        color: #ffffff;
+    }
+
+        .hm-header h1 {
+            font-size: 1.65rem;
+            font-weight: 700;
+            margin: 0 0 0.2rem 0;
+        }
+
+    .hm-body {
+        padding: 2rem 2.25rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .form-control, .form-select {
+        border: 1.5px solid var(--hm-lavender);
+        border-radius: 12px;
+        padding: 0.65rem 0.9rem;
+        background-color: #fcfbfd;
+    }
+
+    .hm-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--hm-lavender);
+    }
+
+    .btn-hm-secondary {
+        background-color: var(--hm-lavender);
+        color: var(--hm-text);
+        border: none;
+        border-radius: 12px;
+        padding: 0.65rem 1.4rem;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .btn-hm-primary {
+        background: linear-gradient(135deg, var(--hm-wisteria), var(--hm-aqua));
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 0.65rem 1.8rem;
+        font-weight: 600;
+    }
+</style>
+
+<div class="hm-wrapper">
+    <div class="hm-card">
+        <div class="hm-header">
+            <h1>Editar Dependente</h1>
+            <p class="mb-0 opacity-90">Atualize os dados do filiado.</p>
+        </div>
+
+        <div class="hm-body">
+            <form asp-action="Edit" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3"></div>
+                <input type="hidden" asp-for="Id" />
+
+                @if (ehAdmin)
+                {
+                    <div class="mb-3">
+                        <label asp-for="PessoaId" class="form-label">Titular Responsável</label>
+                        <select asp-for="PessoaId" asp-items="ViewBag.PessoaId" class="form-select"></select>
+                        <span asp-validation-for="PessoaId" class="text-danger small"></span>
+                    </div>
+                }
+                else
+                {
+                    <input type="hidden" asp-for="PessoaId" />
+                }
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Nome" class="form-label">Nome</label>
+                        <input asp-for="Nome" class="form-control" />
+                        <span asp-validation-for="Nome" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Sobrenome" class="form-label">Sobrenome</label>
+                        <input asp-for="Sobrenome" class="form-control" />
+                        <span asp-validation-for="Sobrenome" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="DataNascimento" class="form-label">Data de Nascimento</label>
+                        <input asp-for="DataNascimento" type="date" class="form-control" />
+                        <span asp-validation-for="DataNascimento" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="CPF" class="form-label">CPF (opcional)</label>
+                        <input asp-for="CPF" class="form-control" />
+                        <span asp-validation-for="CPF" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="hm-footer">
+                    <a asp-action="Index" class="btn-hm-secondary">Voltar</a>
+                    <button type="submit" class="btn-hm-primary">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
