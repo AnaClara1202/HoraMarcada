@@ -196,13 +196,21 @@
             <form asp-action="Create" method="post">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
 
-                <!-- Seção 1: Cliente, Estabelecimento e Serviço -->
+                <!-- Seção 1: Cliente, Dependente, Estabelecimento e Serviço -->
                 <div class="section-title">Dados do Agendamento</div>
                 <div class="row g-3 mb-4">
-                    <div class="col-md-12">
+                    <div class="col-md-6">
                         <label asp-for="NomeCliente" class="form-label">Nome do Cliente</label>
                         <input asp-for="NomeCliente" class="form-control" placeholder="Ex: Maria Oliveira" />
                         <span asp-validation-for="NomeCliente" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="FiliadoId" class="form-label">Dependente (opcional)</label>
+                        <select asp-for="FiliadoId" asp-items="ViewBag.FiliadoId" class="form-select">
+                            <option value="">Para mim mesmo</option>
+                        </select>
+                        <span asp-validation-for="FiliadoId" class="text-danger small"></span>
                     </div>
 
                     <div class="col-md-6">
@@ -340,7 +348,7 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
     <script>
-        (function () {
+        (function() {
             const estSelect = document.getElementById('estabelecimentoSelect');
             const srvSelect = document.getElementById('servicoSelect');
             const dataInput = document.getElementById('dataDiaInput');
