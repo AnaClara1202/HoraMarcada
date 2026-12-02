@@ -32,9 +32,11 @@ public class Usuario
     [MaxLength(30)]
     public string Status { get; set; } = "Ativo";
 
+    // Papel do usuário no sistema (vira a claim de Role no login)
     [Required]
     [Display(Name = "Tipo de usuário")]
     public TipoUsuario Tipo { get; set; } = TipoUsuario.Cliente;
 
     public Pessoa? Pessoa { get; set; }
+    public Empresa? Empresa { get; set; }
 }

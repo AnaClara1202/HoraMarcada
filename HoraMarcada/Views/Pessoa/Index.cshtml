@@ -156,7 +156,7 @@
                                     <td class="fw-semibold">@dep.Nome @dep.Sobrenome</td>
                                     <td>@dep.CPF</td>
                                     <td>@dep.DataNascimento.ToString("dd/MM/yyyy")</td>
-                                    <td>@(string.IsNullOrWhiteSpace(dep.NomeResponsavel) ? nomeResponsavelAtual : dep.NomeResponsavel)</td>
+                                    <td>@nomeResponsavelAtual</td>
                                     <td class="text-end">
                                         <form asp-action="RemoverDependente" asp-route-id="@dep.Id" method="post" class="d-inline">
                                             @Html.AntiForgeryToken()

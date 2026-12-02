@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using HoraMarcada.Data;
+using HoraMarcada.Helpers;
 using HoraMarcada.Models;
 using HoraMarcada.ViewModels;
 
@@ -45,6 +46,7 @@ namespace HoraMarcada.Controllers
 
             var usuario = await _context.Usuarios
                 .Include(u => u.Pessoa)
+                .Include(u => u.Empresa)
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == emailNormalizado);
 
             if (usuario == null)
@@ -65,7 +67,7 @@ namespace HoraMarcada.Controllers
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 return Redirect(returnUrl);
 
-            return RedirectToAction("Index", "Agendamento");
+            return RedirecionarPorPerfil(usuario.Tipo);
         }
 
         [HttpGet]
@@ -122,7 +124,93 @@ namespace HoraMarcada.Controllers
             usuario.Pessoa = pessoa;
             await EntrarNoSistemaAsync(usuario, false);
 
-            return RedirectToAction("Index", "Agendamento");
+            return RedirecionarPorPerfil(usuario.Tipo);
+        }
+
+        // ===== Cadastro de Empresa =====
+
+        [HttpGet]
+        public IActionResult CadastroEmpresa()
+        {
+            return View(new CadastroEmpresaViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CadastroEmpresa(CadastroEmpresaViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var email = model.Email.Trim();
+            var cnpj = model.CNPJ.Trim();
+
+            if (await _context.Usuarios.AnyAsync(u => u.Email == email))
+                ModelState.AddModelError(nameof(model.Email), "Este e-mail já está cadastrado.");
+
+            if (await _context.Empresas.AnyAsync(e => e.CNPJ == cnpj))
+                ModelState.AddModelError(nameof(model.CNPJ), "Este CNPJ já está cadastrado.");
+
+            if (!ModelState.IsValid)
+                return View(model);
+
+            // Slug único para a URL pública (barbearia-do-ze, barbearia-do-ze-2, ...)
+            var slugBase = SlugHelper.Gerar(model.NomeFantasia);
+            var slug = slugBase;
+            var contador = 2;
+            while (await _context.Empresas.AnyAsync(e => e.Slug == slug))
+            {
+                slug = $"{slugBase}-{contador++}";
+            }
+
+            // Tudo numa transação só: se algo falhar, nada fica gravado pela metade
+            await using var transacao = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var usuario = new Usuario
+                {
+                    Email = email,
+                    DataCriacao = DateTime.Now,
+                    Status = "Ativo",
+                    Tipo = TipoUsuario.Empresa
+                };
+                usuario.Senha = _passwordHasher.HashPassword(usuario, model.Senha);
+
+                var empresa = new Empresa
+                {
+                    NomeFantasia = model.NomeFantasia.Trim(),
+                    RazaoSocial = model.RazaoSocial.Trim(),
+                    CNPJ = cnpj,
+                    Slug = slug,
+                    Usuario = usuario
+                };
+
+                var endereco = new Endereco();
+                model.CopiarPara(endereco);
+
+                var estabelecimento = new Estabelecimento
+                {
+                    Nome = model.NomeEstabelecimento.Trim(),
+                    Empresa = empresa,
+                    Endereco = endereco,
+                    Ativo = true
+                };
+
+                _context.Estabelecimentos.Add(estabelecimento);
+                await _context.SaveChangesAsync();
+                await transacao.CommitAsync();
+
+                usuario.Empresa = empresa;
+                await EntrarNoSistemaAsync(usuario, false);
+
+                return RedirecionarPorPerfil(usuario.Tipo);
+            }
+            catch (DbUpdateException)
+            {
+                await transacao.RollbackAsync();
+                ModelState.AddModelError(string.Empty, "Não foi possível concluir o cadastro. Tente novamente.");
+                return View(model);
+            }
         }
 
         [HttpPost]
@@ -141,9 +229,17 @@ namespace HoraMarcada.Controllers
             return View();
         }
 
+        // Empresa vai para o painel; cliente vai para "Meus agendamentos"
+        private IActionResult RedirecionarPorPerfil(TipoUsuario tipo)
+        {
+            return tipo == TipoUsuario.Empresa
+                ? RedirectToAction("Index", "Empresa")
+                : RedirectToAction("Index", "Agendamento");
+        }
+
         private async Task EntrarNoSistemaAsync(Usuario usuario, bool lembrarMe)
         {
-            var nomeExibicao = usuario.Pessoa?.Nome ?? usuario.Email;
+            var nomeExibicao = usuario.Pessoa?.Nome ?? usuario.Empresa?.NomeFantasia ?? usuario.Email;
 
             var claims = new List<Claim>
             {
@@ -153,9 +249,17 @@ namespace HoraMarcada.Controllers
                 new Claim(ClaimTypes.Role, usuario.Tipo.ToString())
             };
 
+            // Papel do usuário: faz o [Authorize(Roles = ...)] e o User.IsInRole funcionarem
+            claims.Add(new Claim(ClaimTypes.Role, usuario.Tipo.ToString()));
+
             if (usuario.Pessoa != null)
             {
                 claims.Add(new Claim("PessoaId", usuario.Pessoa.Id.ToString()));
+            }
+
+            if (usuario.Empresa != null)
+            {
+                claims.Add(new Claim("EmpresaId", usuario.Empresa.Id.ToString()));
             }
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
