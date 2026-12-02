@@ -42,6 +42,10 @@ namespace HoraMarcada.Models
         public int? PessoaId { get; set; }
         public Pessoa? Pessoa { get; set; }
 
+        [Display(Name = "Dependente")]
+        public int? FiliadoId { get; set; }
+        public Filiado? Filiado { get; set; }
+
         [Required(ErrorMessage = "Selecione um estabelecimento.")]
         [Display(Name = "Estabelecimento")]
         public int? EstabelecimentoId { get; set; }
