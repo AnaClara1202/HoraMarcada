@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using HoraMarcada.Data;
 using HoraMarcada.Models;
 using HoraMarcada.Services;
@@ -19,6 +20,14 @@ namespace HoraMarcada.Controllers
             _context = context;
             _agendamentoService = agendamentoService;
         }
+
+        private int? ObterPessoaIdLogada()
+        {
+            var valor = User.FindFirstValue("PessoaId");
+            return int.TryParse(valor, out var id) ? id : null;
+        }
+
+        private bool EhAdmin() => User.IsInRole("Admin");
 
         private async Task PopularListasAsync(int? estabelecimentoId = null, int? servicoId = null)
         {
@@ -42,7 +51,18 @@ namespace HoraMarcada.Controllers
         // GET: Agendamento
         public async Task<IActionResult> Index()
         {
-            var agendamentos = await _context.Agendamentos
+            var query = _context.Agendamentos.AsQueryable();
+
+            if (!EhAdmin())
+            {
+                var pessoaId = ObterPessoaIdLogada();
+                if (pessoaId == null)
+                    return Forbid();
+
+                query = query.Where(a => a.PessoaId == pessoaId.Value);
+            }
+
+            var agendamentos = await query
                 .OrderByDescending(a => a.DataHora)
                 .ToListAsync();
 
@@ -60,6 +80,9 @@ namespace HoraMarcada.Controllers
 
             if (agendamento == null)
                 return NotFound();
+
+            if (!EhAdmin() && agendamento.PessoaId != ObterPessoaIdLogada())
+                return Forbid();
 
             return View(agendamento);
         }
@@ -81,6 +104,15 @@ namespace HoraMarcada.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Agendamento agendamento)
         {
+            if (!EhAdmin())
+            {
+                var pessoaId = ObterPessoaIdLogada();
+                if (pessoaId == null)
+                    return Forbid();
+
+                agendamento.PessoaId = pessoaId.Value;
+            }
+
             // Regra 8: Não permite avaliar na criação
             agendamento.Avaliacao = null;
 
@@ -116,6 +148,9 @@ namespace HoraMarcada.Controllers
             if (agendamento == null)
                 return NotFound();
 
+            if (!EhAdmin() && agendamento.PessoaId != ObterPessoaIdLogada())
+                return Forbid();
+
             await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
             return View(agendamento);
         }
@@ -134,6 +169,16 @@ namespace HoraMarcada.Controllers
 
             if (existente == null)
                 return NotFound();
+
+            if (!EhAdmin())
+            {
+                var pessoaId = ObterPessoaIdLogada();
+                if (pessoaId == null || existente.PessoaId != pessoaId.Value)
+                    return Forbid();
+
+                // Impede alteração de titularidade via over-posting
+                agendamento.PessoaId = existente.PessoaId;
+            }
 
             // Regra 8: Só permite avaliar se o status for Concluido
             if (agendamento.Avaliacao.HasValue && agendamento.Status != StatusAgendamento.Concluido)
@@ -196,6 +241,16 @@ namespace HoraMarcada.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Cancelar(int id)
         {
+            var agendamento = await _context.Agendamentos
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == id);
+
+            if (agendamento == null)
+                return NotFound();
+
+            if (!EhAdmin() && agendamento.PessoaId != ObterPessoaIdLogada())
+                return Forbid();
+
             var (sucesso, erro) = await _agendamentoService.CancelarAsync(id);
             if (!sucesso)
                 TempData["Erro"] = erro;
@@ -210,6 +265,16 @@ namespace HoraMarcada.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Avaliar(int id, int nota)
         {
+            var agendamento = await _context.Agendamentos
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == id);
+
+            if (agendamento == null)
+                return NotFound();
+
+            if (!EhAdmin() && agendamento.PessoaId != ObterPessoaIdLogada())
+                return Forbid();
+
             var (sucesso, erro) = await _agendamentoService.AvaliarAsync(id, nota);
             if (!sucesso)
                 TempData["Erro"] = erro;
