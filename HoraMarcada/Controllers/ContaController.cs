@@ -102,7 +102,8 @@ namespace HoraMarcada.Controllers
             {
                 Email = emailNormalizado,
                 DataCriacao = DateTime.Now,
-                Status = "Ativo"
+                Status = "Ativo",
+                Tipo = TipoUsuario.Cliente
             };
             usuario.Senha = _passwordHasher.HashPassword(usuario, model.Senha);
 
@@ -148,7 +149,8 @@ namespace HoraMarcada.Controllers
             {
                 new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
                 new Claim(ClaimTypes.Name, nomeExibicao),
-                new Claim(ClaimTypes.Email, usuario.Email)
+                new Claim(ClaimTypes.Email, usuario.Email),
+                new Claim(ClaimTypes.Role, usuario.Tipo.ToString())
             };
 
             if (usuario.Pessoa != null)
