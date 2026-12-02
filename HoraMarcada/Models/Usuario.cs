@@ -32,5 +32,9 @@ public class Usuario
     [MaxLength(30)]
     public string Status { get; set; } = "Ativo";
 
+    [Required]
+    [Display(Name = "Tipo de usuário")]
+    public TipoUsuario Tipo { get; set; } = TipoUsuario.Cliente;
+
     public Pessoa? Pessoa { get; set; }
 }
