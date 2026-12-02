@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using HoraMarcada.Validation;
 
 namespace HoraMarcada.ViewModels
 {
@@ -14,6 +15,7 @@ namespace HoraMarcada.ViewModels
 
         [Required(ErrorMessage = "O CPF é obrigatório.")]
         [MaxLength(14)]
+        [CpfValido(ErrorMessage = "Informe um CPF válido.")]
         public string CPF { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "A data de nascimento é obrigatória.")]
@@ -27,7 +29,9 @@ namespace HoraMarcada.ViewModels
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "A senha é obrigatória.")]
-        [MinLength(6, ErrorMessage = "A senha deve ter pelo menos 6 caracteres.")]
+        [MinLength(8, ErrorMessage = "A senha deve ter pelo menos 8 caracteres.")]
+        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$",
+            ErrorMessage = "A senha deve conter letra maiúscula, minúscula e número.")]
         [DataType(DataType.Password)]
         public string Senha { get; set; } = string.Empty;
 
