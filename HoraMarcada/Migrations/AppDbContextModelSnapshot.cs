@@ -37,6 +37,9 @@ namespace HoraMarcada.Migrations
                     b.Property<int>("EstabelecimentoId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("FiliadoId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Local")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -81,6 +84,8 @@ namespace HoraMarcada.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("EstabelecimentoId");
+
+                    b.HasIndex("FiliadoId");
 
                     b.HasIndex("PessoaId");
 
@@ -153,6 +158,49 @@ namespace HoraMarcada.Migrations
                     b.ToTable("Contatos");
                 });
 
+            modelBuilder.Entity("HoraMarcada.Models.Empresa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("CNPJ")
+                        .IsRequired()
+                        .HasMaxLength(18)
+                        .HasColumnType("varchar(18)");
+
+                    b.Property<string>("NomeFantasia")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<string>("RazaoSocial")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("varchar(160)");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CNPJ")
+                        .IsUnique();
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("Empresas");
+                });
+
             modelBuilder.Entity("HoraMarcada.Models.Endereco", b =>
                 {
                     b.Property<int>("Id")
@@ -204,6 +252,12 @@ namespace HoraMarcada.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("EmpresaId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("EnderecoId")
                         .HasColumnType("int");
 
@@ -213,6 +267,8 @@ namespace HoraMarcada.Migrations
                         .HasColumnType("varchar(150)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId");
 
                     b.HasIndex("EnderecoId");
 
@@ -277,7 +333,7 @@ namespace HoraMarcada.Migrations
 
                     b.HasIndex("EstabelecimentoId");
 
-                    b.ToTable("HorariosFuncionamento");
+                    b.ToTable("HorariosFuncionamento", (string)null);
                 });
 
             modelBuilder.Entity("HoraMarcada.Models.Pessoa", b =>
@@ -329,6 +385,9 @@ namespace HoraMarcada.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("DuracaoMinutos")
                         .HasColumnType("int");
 
@@ -340,7 +399,16 @@ namespace HoraMarcada.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("varchar(150)");
 
+                    b.Property<decimal>("TaxaCancelamento")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxaReservaPercentual")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<decimal>("Valor")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
@@ -375,7 +443,9 @@ namespace HoraMarcada.Migrations
                         .HasColumnType("varchar(30)");
 
                     b.Property<int>("Tipo")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.HasKey("Id");
 
@@ -393,18 +463,24 @@ namespace HoraMarcada.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("HoraMarcada.Models.Filiado", "Filiado")
+                        .WithMany()
+                        .HasForeignKey("FiliadoId");
+
                     b.HasOne("HoraMarcada.Models.Pessoa", "Pessoa")
                         .WithMany("Agendamentos")
                         .HasForeignKey("PessoaId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("HoraMarcada.Models.Servico", "Servico")
-                        .WithMany()
+                        .WithMany("Agendamentos")
                         .HasForeignKey("ServicoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Estabelecimento");
+
+                    b.Navigation("Filiado");
 
                     b.Navigation("Pessoa");
 
@@ -414,7 +490,7 @@ namespace HoraMarcada.Migrations
             modelBuilder.Entity("HoraMarcada.Models.Bloqueio", b =>
                 {
                     b.HasOne("HoraMarcada.Models.Estabelecimento", "Estabelecimento")
-                        .WithMany()
+                        .WithMany("Bloqueios")
                         .HasForeignKey("EstabelecimentoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -439,12 +515,30 @@ namespace HoraMarcada.Migrations
                     b.Navigation("Pessoa");
                 });
 
+            modelBuilder.Entity("HoraMarcada.Models.Empresa", b =>
+                {
+                    b.HasOne("HoraMarcada.Models.Usuario", "Usuario")
+                        .WithOne("Empresa")
+                        .HasForeignKey("HoraMarcada.Models.Empresa", "UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("HoraMarcada.Models.Estabelecimento", b =>
                 {
+                    b.HasOne("HoraMarcada.Models.Empresa", "Empresa")
+                        .WithMany("Estabelecimentos")
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("HoraMarcada.Models.Endereco", "Endereco")
                         .WithMany()
                         .HasForeignKey("EnderecoId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Empresa");
 
                     b.Navigation("Endereco");
                 });
@@ -463,7 +557,7 @@ namespace HoraMarcada.Migrations
             modelBuilder.Entity("HoraMarcada.Models.HorarioFuncionamento", b =>
                 {
                     b.HasOne("HoraMarcada.Models.Estabelecimento", "Estabelecimento")
-                        .WithMany()
+                        .WithMany("Horarios")
                         .HasForeignKey("EstabelecimentoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -492,7 +586,7 @@ namespace HoraMarcada.Migrations
             modelBuilder.Entity("HoraMarcada.Models.Servico", b =>
                 {
                     b.HasOne("HoraMarcada.Models.Estabelecimento", "Estabelecimento")
-                        .WithMany()
+                        .WithMany("Servicos")
                         .HasForeignKey("EstabelecimentoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -500,9 +594,20 @@ namespace HoraMarcada.Migrations
                     b.Navigation("Estabelecimento");
                 });
 
+            modelBuilder.Entity("HoraMarcada.Models.Empresa", b =>
+                {
+                    b.Navigation("Estabelecimentos");
+                });
+
             modelBuilder.Entity("HoraMarcada.Models.Estabelecimento", b =>
                 {
+                    b.Navigation("Bloqueios");
+
                     b.Navigation("Contatos");
+
+                    b.Navigation("Horarios");
+
+                    b.Navigation("Servicos");
                 });
 
             modelBuilder.Entity("HoraMarcada.Models.Pessoa", b =>
@@ -514,8 +619,15 @@ namespace HoraMarcada.Migrations
                     b.Navigation("Filiados");
                 });
 
+            modelBuilder.Entity("HoraMarcada.Models.Servico", b =>
+                {
+                    b.Navigation("Agendamentos");
+                });
+
             modelBuilder.Entity("HoraMarcada.Models.Usuario", b =>
                 {
+                    b.Navigation("Empresa");
+
                     b.Navigation("Pessoa");
                 });
 #pragma warning restore 612, 618
