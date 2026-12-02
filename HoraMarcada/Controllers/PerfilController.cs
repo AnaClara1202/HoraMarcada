@@ -44,7 +44,8 @@ namespace HoraMarcada.Controllers
             ViewBag.Dependentes = dependentes;
             ViewBag.NovoDependente = new Filiado
             {
-                Responsavel = $"{pessoa.Nome} {pessoa.Sobrenome}".Trim(),
+                PessoaId = pessoa.Id,
+                Pessoa = pessoa,
                 DataNascimento = DateTime.Today.AddYears(-10)
             };
 
@@ -55,7 +56,7 @@ namespace HoraMarcada.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AdicionarDependente(
-            [Bind("Nome,Sobrenome,DataNascimento,CPF,Responsavel")] Filiado novoDependente)
+            [Bind("Nome,Sobrenome,DataNascimento,CPF")] Filiado novoDependente)
         {
             var pessoaId = ObterPessoaIdLogada();
             if (pessoaId == null) return Forbid();
@@ -67,11 +68,7 @@ namespace HoraMarcada.Controllers
             if (pessoa == null) return NotFound();
 
             novoDependente.PessoaId = pessoaId.Value;
-
-            if (string.IsNullOrWhiteSpace(novoDependente.Responsavel))
-            {
-                novoDependente.Responsavel = $"{pessoa.Nome} {pessoa.Sobrenome}".Trim();
-            }
+            novoDependente.Pessoa = pessoa;
 
             if (ModelState.IsValid)
             {

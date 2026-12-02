@@ -6,9 +6,9 @@
     var dependentes = ViewBag.Dependentes as List<Filiado> ?? new List<Filiado>();
     var novoDependente = ViewBag.NovoDependente as Filiado ?? new Filiado
     {
-        Responsavel = $"{Model.Nome} {Model.Sobrenome}".Trim(),
         DataNascimento = DateTime.Today.AddYears(-10)
     };
+    var nomeResponsavelAtual = $"{Model.Nome} {Model.Sobrenome}".Trim();
 }
 
 <style>
@@ -156,7 +156,7 @@
                                     <td class="fw-semibold">@dep.Nome @dep.Sobrenome</td>
                                     <td>@dep.CPF</td>
                                     <td>@dep.DataNascimento.ToString("dd/MM/yyyy")</td>
-                                    <td>@dep.Responsavel</td>
+                                    <td>@(string.IsNullOrWhiteSpace(dep.NomeResponsavel) ? nomeResponsavelAtual : dep.NomeResponsavel)</td>
                                     <td class="text-end">
                                         <form asp-action="RemoverDependente" asp-route-id="@dep.Id" method="post" class="d-inline">
                                             @Html.AntiForgeryToken()
@@ -198,8 +198,8 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="Responsavel" class="form-label">Responsável</label>
-                        <input id="Responsavel" name="Responsavel" value="@novoDependente.Responsavel" class="form-control" required />
+                        <label class="form-label">Responsável</label>
+                        <input type="text" value="@nomeResponsavelAtual" class="form-control" readonly />
                     </div>
                 </div>
 

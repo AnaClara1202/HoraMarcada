@@ -44,10 +44,14 @@ namespace HoraMarcada.Models
         public int? PessoaId { get; set; }
         public Pessoa? Pessoa { get; set; }
 
+        [Display(Name = "Dependente")]
+        public int? FiliadoId { get; set; }
+        public Filiado? Filiado { get; set; }
+
         public int? EstabelecimentoId { get; set; }
-        // public Estabelecimento? Estabelecimento { get; set; }
+        public Estabelecimento? Estabelecimento { get; set; }
 
         public int? ServicoId { get; set; }
-        // public Servico? Servico { get; set; }
+        public Servico? Servico { get; set; }
     }
 }
