@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using HoraMarcada.Validation;
 
 namespace HoraMarcada.Models;
@@ -29,8 +28,4 @@ public class Filiado
     [Display(Name = "Responsável")]
     public int PessoaId { get; set; }
     public Pessoa? Pessoa { get; set; }
-
-    [NotMapped]
-    [Display(Name = "Responsável")]
-    public string NomeResponsavel => Pessoa?.NomeCompleto ?? string.Empty;
 }
