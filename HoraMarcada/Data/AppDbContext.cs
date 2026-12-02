@@ -137,12 +137,12 @@ namespace HoraMarcada.Data
                 entity.HasOne(static a => a.Estabelecimento)
                     .WithMany()
                     .HasForeignKey(static a => a.EstabelecimentoId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(static a => a.Servico)
                     .WithMany(static sv => sv.Agendamentos)
                     .HasForeignKey(static a => a.ServicoId)
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(static a => a.Pessoa)
                     .WithMany(static p => p.Agendamentos)

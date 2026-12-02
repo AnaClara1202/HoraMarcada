@@ -40,10 +40,20 @@ namespace HoraMarcada.Services
             var estabelecimentoId = agendamento.EstabelecimentoId.Value;
             var servicoId = agendamento.ServicoId.Value;
 
+            var estabelecimento = await _context.Estabelecimentos.FindAsync(estabelecimentoId);
+            if (estabelecimento == null)
+                return (false, "Estabelecimento inválido.");
+
             // Regra 6: Calcula DataHoraFim usando a duração do serviço
             var servico = await _context.Servicos.FindAsync(servicoId);
             if (servico == null || servico.DuracaoMinutos <= 0)
                 return (false, "Serviço inválido ou sem duração configurada.");
+
+            // Preenche os snapshots automaticamente a partir das FKs selecionadas
+            agendamento.Local = estabelecimento.Nome;
+            agendamento.TipoServico = servico.Nome;
+            if (agendamento.ValorServico <= 0)
+                agendamento.ValorServico = servico.Valor;
 
             agendamento.DataHoraFim = agendamento.DataHora.AddMinutes(servico.DuracaoMinutos);
 

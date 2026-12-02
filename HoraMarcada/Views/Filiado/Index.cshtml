@@ -1,0 +1,152 @@
+﻿@model IEnumerable<HoraMarcada.Models.Filiado>
+
+@{
+    ViewData["Title"] = "Dependentes (Filiados)";
+    bool ehAdmin = User.IsInRole("Admin");
+}
+
+<style>
+    :root {
+        --hm-floral: #F7F4EA;
+        --hm-lavender: #DED9E2;
+        --hm-periwinkle: #C0B9DD;
+        --hm-wisteria: #80A1D4;
+        --hm-aqua: #75C9C8;
+        --hm-text: #2D3142;
+        --hm-muted: #6C7280;
+    }
+
+    body {
+        background-color: var(--hm-floral);
+        color: var(--hm-text);
+    }
+
+    .hm-wrapper {
+        max-width: 1020px;
+        margin: 2rem auto;
+    }
+
+    .hm-card {
+        background: #ffffff;
+        border: 1px solid var(--hm-lavender);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(128, 161, 212, 0.14);
+    }
+
+    .hm-header {
+        background: linear-gradient(135deg, var(--hm-wisteria) 0%, var(--hm-periwinkle) 55%, var(--hm-aqua) 100%);
+        padding: 1.85rem 2.25rem;
+        color: #ffffff;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .hm-header h1 {
+        font-size: 1.65rem;
+        font-weight: 700;
+        margin: 0 0 0.2rem 0;
+    }
+
+    .hm-header p {
+        margin: 0;
+        opacity: 0.92;
+        font-size: 0.92rem;
+    }
+
+    .btn-hm-light {
+        background-color: #ffffff;
+        color: var(--hm-text);
+        border: none;
+        border-radius: 12px;
+        padding: 0.6rem 1.25rem;
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transition: transform 0.15s ease;
+    }
+
+    .btn-hm-light:hover {
+        color: var(--hm-text);
+        transform: translateY(-1px);
+    }
+
+    .hm-body {
+        padding: 1.75rem 2.25rem;
+    }
+
+    .table thead th {
+        border-bottom: 2px solid var(--hm-lavender);
+        color: var(--hm-wisteria);
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    .table tbody td {
+        vertical-align: middle;
+        border-color: var(--hm-lavender);
+    }
+</style>
+
+<div class="hm-wrapper">
+    <div class="hm-card">
+        <div class="hm-header">
+            <div>
+                <h1>Dependentes (Filiados)</h1>
+                <p>Gerencie os dependentes vinculados ao seu cadastro.</p>
+            </div>
+            <a asp-action="Create" class="btn-hm-light">+ Novo Dependente</a>
+        </div>
+
+        <div class="hm-body">
+            @if (!Model.Any())
+            {
+                <div class="text-center py-4 text-muted">
+                    Nenhum dependente cadastrado até o momento.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Nome Completo</th>
+                                <th>Data de Nascimento</th>
+                                <th>CPF</th>
+                                @if (ehAdmin)
+                                {
+                                    <th>Titular Responsável</th>
+                                }
+                                <th class="text-end">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@item.Nome @item.Sobrenome</td>
+                                    <td>@item.DataNascimento.ToString("dd/MM/yyyy")</td>
+                                    <td>@(string.IsNullOrWhiteSpace(item.CPF) ? "Não informado" : item.CPF)</td>
+                                    @if (ehAdmin)
+                                    {
+                                        <td>@(item.Pessoa?.NomeCompleto ?? $"Pessoa #{item.PessoaId}")</td>
+                                    }
+                                    <td class="text-end">
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary rounded-3">Detalhes</a>
+                                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary rounded-3">Editar</a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger rounded-3">Excluir</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

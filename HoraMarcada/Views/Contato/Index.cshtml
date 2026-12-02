@@ -1,0 +1,38 @@
+﻿@model IEnumerable<HoraMarcada.Models.Contato>
+
+@{
+    ViewData["Title"] = "Lista de Contatos";
+}
+
+<h1>Contatos</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Novo Contato</a>
+</p>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Celular</th>
+            <th>WhatsApp</th>
+            <th>Telefone Fixo</th>
+            <th>Comercial</th>
+            <th>Pessoa</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>@Html.DisplayFor(modelItem => item.Celular)</td>
+            <td>@Html.DisplayFor(modelItem => item.Whatsapp)</td>
+            <td>@Html.DisplayFor(modelItem => item.TelefoneFixo)</td>
+            <td>@Html.DisplayFor(modelItem => item.Comercial)</td>
+            <td>@Html.DisplayFor(modelItem => item.Pessoa.Nome)</td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Editar</a> |
+                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Excluir</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
