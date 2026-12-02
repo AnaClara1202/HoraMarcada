@@ -15,7 +15,6 @@ namespace HoraMarcada.Models
 
         public DateTime DataHoraFim { get; set; }
 
-        [Required(ErrorMessage = "O tipo de serviço é obrigatório.")]
         [MaxLength(150)]
         public string TipoServico { get; set; } = string.Empty;
 
@@ -23,7 +22,6 @@ namespace HoraMarcada.Models
         [MaxLength(150)]
         public string Profissional { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "O local é obrigatório.")]
         [MaxLength(150)]
         public string Local { get; set; } = string.Empty;
 
@@ -48,9 +46,13 @@ namespace HoraMarcada.Models
         public int? FiliadoId { get; set; }
         public Filiado? Filiado { get; set; }
 
+        [Required(ErrorMessage = "Selecione um estabelecimento.")]
+        [Display(Name = "Estabelecimento")]
         public int? EstabelecimentoId { get; set; }
         public Estabelecimento? Estabelecimento { get; set; }
 
+        [Required(ErrorMessage = "Selecione um serviço.")]
+        [Display(Name = "Serviço")]
         public int? ServicoId { get; set; }
         public Servico? Servico { get; set; }
     }
