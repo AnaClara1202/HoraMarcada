@@ -1,4 +1,5 @@
-﻿using HoraMarcada.Data;
+﻿using System.Security.Claims;
+using HoraMarcada.Data;
 using HoraMarcada.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,32 +18,62 @@ namespace HoraMarcada.Controllers
             _context = context;
         }
 
+        private int? ObterPessoaIdLogada()
+        {
+            var valor = User.FindFirstValue("PessoaId");
+            return int.TryParse(valor, out var id) ? id : null;
+        }
+
+        private bool EhAdmin() => User.IsInRole("Admin");
+
         // GET: Contato
         public async Task<IActionResult> Index()
         {
-            var appDbContext = _context.Contatos.Include(c => c.Pessoa);
-            return View(await appDbContext.ToListAsync());
+            var query = _context.Contatos.Include(c => c.Pessoa).AsQueryable();
+
+            if (!EhAdmin())
+            {
+                var pessoaId = ObterPessoaIdLogada();
+                if (pessoaId == null) return Forbid();
+                query = query.Where(c => c.PessoaId == pessoaId.Value);
+            }
+
+            return View(await query.ToListAsync());
         }
 
         // GET: Contato/Create
         public IActionResult Create()
         {
-            ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome"); // Ajuste "Nome" se a propriedade da pessoa tiver outro nome
+            if (EhAdmin())
+            {
+                ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome");
+            }
             return View();
         }
 
         // POST: Contato/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,TelefoneFixo,Whatsapp,Celular,Comercial,PessoaId")] Contato contato)
+        public async Task<IActionResult> Create([Bind("TelefoneFixo,Whatsapp,Celular,Comercial,PessoaId")] Contato contato)
         {
+            if (!EhAdmin())
+            {
+                var pessoaId = ObterPessoaIdLogada();
+                if (pessoaId == null) return Forbid();
+                contato.PessoaId = pessoaId.Value;
+            }
+
             if (ModelState.IsValid)
             {
                 _context.Add(contato);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", contato.PessoaId);
+
+            if (EhAdmin())
+            {
+                ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", contato.PessoaId);
+            }
             return View(contato);
         }
 
@@ -54,7 +85,13 @@ namespace HoraMarcada.Controllers
             var contato = await _context.Contatos.FindAsync(id);
             if (contato == null) return NotFound();
 
-            ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", contato.PessoaId);
+            if (!EhAdmin() && contato.PessoaId != ObterPessoaIdLogada())
+                return Forbid();
+
+            if (EhAdmin())
+            {
+                ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", contato.PessoaId);
+            }
             return View(contato);
         }
 
@@ -64,6 +101,18 @@ namespace HoraMarcada.Controllers
         public async Task<IActionResult> Edit(int id, [Bind("Id,TelefoneFixo,Whatsapp,Celular,Comercial,PessoaId")] Contato contato)
         {
             if (id != contato.Id) return NotFound();
+
+            var existente = await _context.Contatos.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+            if (existente == null) return NotFound();
+
+            if (!EhAdmin())
+            {
+                var pessoaId = ObterPessoaIdLogada();
+                if (pessoaId == null || existente.PessoaId != pessoaId.Value)
+                    return Forbid();
+
+                contato.PessoaId = pessoaId.Value;
+            }
 
             if (ModelState.IsValid)
             {
@@ -79,7 +128,11 @@ namespace HoraMarcada.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", contato.PessoaId);
+
+            if (EhAdmin())
+            {
+                ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", contato.PessoaId);
+            }
             return View(contato);
         }
 
@@ -91,7 +144,11 @@ namespace HoraMarcada.Controllers
             var contato = await _context.Contatos
                 .Include(c => c.Pessoa)
                 .FirstOrDefaultAsync(m => m.Id == id);
+
             if (contato == null) return NotFound();
+
+            if (!EhAdmin() && contato.PessoaId != ObterPessoaIdLogada())
+                return Forbid();
 
             return View(contato);
         }
@@ -102,11 +159,12 @@ namespace HoraMarcada.Controllers
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var contato = await _context.Contatos.FindAsync(id);
-            if (contato != null)
-            {
-                _context.Contatos.Remove(contato);
-            }
+            if (contato == null) return NotFound();
 
+            if (!EhAdmin() && contato.PessoaId != ObterPessoaIdLogada())
+                return Forbid();
+
+            _context.Contatos.Remove(contato);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }

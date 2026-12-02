@@ -1,6 +1,8 @@
 ﻿using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +24,7 @@ namespace HoraMarcada.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult Login(string? returnUrl = null)
         {
             ViewData["ReturnUrl"] = returnUrl;
@@ -29,6 +32,7 @@ namespace HoraMarcada.Controllers
         }
 
         [HttpPost]
+        [AllowAnonymous]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
@@ -37,9 +41,11 @@ namespace HoraMarcada.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            var emailNormalizado = model.Email.Trim().ToLowerInvariant();
+
             var usuario = await _context.Usuarios
                 .Include(u => u.Pessoa)
-                .FirstOrDefaultAsync(u => u.Email == model.Email);
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == emailNormalizado);
 
             if (usuario == null)
             {
@@ -63,25 +69,30 @@ namespace HoraMarcada.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult Cadastro()
         {
             return View();
         }
 
         [HttpPost]
+        [AllowAnonymous]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Cadastro(CadastroViewModel model)
         {
             if (!ModelState.IsValid)
                 return View(model);
 
-            if (await _context.Usuarios.AnyAsync(u => u.Email == model.Email))
+            var emailNormalizado = model.Email.Trim().ToLowerInvariant();
+            var cpfNormalizado = Regex.Replace(model.CPF, "[^0-9]", "");
+
+            if (await _context.Usuarios.AnyAsync(u => u.Email.ToLower() == emailNormalizado))
             {
                 ModelState.AddModelError("Email", "Este e-mail já está cadastrado.");
                 return View(model);
             }
 
-            if (await _context.Pessoas.AnyAsync(p => p.CPF == model.CPF))
+            if (await _context.Pessoas.AnyAsync(p => p.CPF == cpfNormalizado || p.CPF == model.CPF.Trim()))
             {
                 ModelState.AddModelError("CPF", "Este CPF já está cadastrado.");
                 return View(model);
@@ -89,7 +100,7 @@ namespace HoraMarcada.Controllers
 
             var usuario = new Usuario
             {
-                Email = model.Email.Trim(),
+                Email = emailNormalizado,
                 DataCriacao = DateTime.Now,
                 Status = "Ativo"
             };
@@ -99,7 +110,7 @@ namespace HoraMarcada.Controllers
             {
                 Nome = model.Nome.Trim(),
                 Sobrenome = model.Sobrenome.Trim(),
-                CPF = model.CPF.Trim(),
+                CPF = cpfNormalizado,
                 DataNascimento = model.DataNascimento,
                 Usuario = usuario
             };
@@ -114,6 +125,7 @@ namespace HoraMarcada.Controllers
         }
 
         [HttpPost]
+        [Authorize]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
@@ -122,6 +134,7 @@ namespace HoraMarcada.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult AcessoNegado()
         {
             return View();

@@ -7,46 +7,39 @@ namespace HoraMarcada.Validation
     {
         public CpfValidoAttribute()
         {
-            ErrorMessage = "CPF inválido.";
+            ErrorMessage = "Informe um CPF válido.";
         }
 
-        protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
+        public override bool IsValid(object? value)
         {
-            if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
-                return ValidationResult.Success; // O [Required] cuida da obrigatoriedade
+            if (value == null) return false;
 
-            var cpf = Regex.Replace(value.ToString()!, "[^0-9]", "");
-
-            if (cpf.Length != 11)
-                return new ValidationResult(ErrorMessage);
+            var cpf = Regex.Replace(value.ToString() ?? string.Empty, "[^0-9]", "");
+            if (cpf.Length != 11) return false;
 
             // Rejeita sequências repetidas (00000000000, 11111111111, etc.)
-            if (cpf.Distinct().Count() == 1)
-                return new ValidationResult(ErrorMessage);
+            if (cpf.Distinct().Count() == 1) return false;
 
-            // 1º dígito verificador
-            int soma = 0;
+            int[] mult1 = { 10, 9, 8, 7, 6, 5, 4, 3, 2 };
+            int[] mult2 = { 11, 10, 9, 8, 7, 6, 5, 4, 3, 2 };
+
+            var temp = cpf[..9];
+            var soma = 0;
             for (int i = 0; i < 9; i++)
-                soma += (cpf[i] - '0') * (10 - i);
+                soma += (temp[i] - '0') * mult1[i];
 
-            int resto = soma % 11;
-            int digito1 = resto < 2 ? 0 : 11 - resto;
+            var resto = soma % 11;
+            var digito1 = resto < 2 ? 0 : 11 - resto;
 
-            if ((cpf[9] - '0') != digito1)
-                return new ValidationResult(ErrorMessage);
-
-            // 2º dígito verificador
+            temp += digito1;
             soma = 0;
             for (int i = 0; i < 10; i++)
-                soma += (cpf[i] - '0') * (11 - i);
+                soma += (temp[i] - '0') * mult2[i];
 
             resto = soma % 11;
-            int digito2 = resto < 2 ? 0 : 11 - resto;
+            var digito2 = resto < 2 ? 0 : 11 - resto;
 
-            if ((cpf[10] - '0') != digito2)
-                return new ValidationResult(ErrorMessage);
-
-            return ValidationResult.Success;
+            return cpf.EndsWith($"{digito1}{digito2}");
         }
     }
 }
