@@ -144,6 +144,16 @@ namespace HoraMarcada.Data
                     .WithMany(static p => p.Agendamentos)
                     .HasForeignKey(static a => a.PessoaId)
                     .OnDelete(DeleteBehavior.SetNull);
+
+                entity.HasOne(static a => a.Estabelecimento)
+                    .WithMany()
+                    .HasForeignKey(static a => a.EstabelecimentoId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(static a => a.Servico)
+                    .WithMany()
+                    .HasForeignKey(static a => a.ServicoId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

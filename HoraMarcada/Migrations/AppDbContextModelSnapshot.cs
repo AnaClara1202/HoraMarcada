@@ -34,7 +34,7 @@ namespace HoraMarcada.Migrations
                     b.Property<DateTime>("DataHoraFim")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<int?>("EstabelecimentoId")
+                    b.Property<int>("EstabelecimentoId")
                         .HasColumnType("int");
 
                     b.Property<string>("Local")
@@ -55,7 +55,7 @@ namespace HoraMarcada.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("varchar(150)");
 
-                    b.Property<int?>("ServicoId")
+                    b.Property<int>("ServicoId")
                         .HasColumnType("int");
 
                     b.Property<int>("Status")
@@ -80,7 +80,11 @@ namespace HoraMarcada.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EstabelecimentoId");
+
                     b.HasIndex("PessoaId");
+
+                    b.HasIndex("ServicoId");
 
                     b.ToTable("Agendamentos");
                 });
@@ -383,12 +387,28 @@ namespace HoraMarcada.Migrations
 
             modelBuilder.Entity("HoraMarcada.Models.Agendamento", b =>
                 {
+                    b.HasOne("HoraMarcada.Models.Estabelecimento", "Estabelecimento")
+                        .WithMany()
+                        .HasForeignKey("EstabelecimentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("HoraMarcada.Models.Pessoa", "Pessoa")
                         .WithMany("Agendamentos")
                         .HasForeignKey("PessoaId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("HoraMarcada.Models.Servico", "Servico")
+                        .WithMany()
+                        .HasForeignKey("ServicoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Estabelecimento");
+
                     b.Navigation("Pessoa");
+
+                    b.Navigation("Servico");
                 });
 
             modelBuilder.Entity("HoraMarcada.Models.Bloqueio", b =>
