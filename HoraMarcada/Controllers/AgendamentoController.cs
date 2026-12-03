@@ -29,13 +29,41 @@ namespace HoraMarcada.Controllers
 
         private bool EhAdmin() => User.IsInRole("Admin");
 
-        private async Task PopularListasAsync(int? estabelecimentoId = null, int? servicoId = null)
+        private async Task PopularListasAsync(
+            int? estabelecimentoId = null,
+            int? servicoId = null,
+            int? filiadoId = null)
         {
+            // Lista apenas estabelecimentos que possuem ao menos um serviço ativo (mantendo o atual em edições)
+            var idsComServicoAtivo = await _context.Servicos
+                .AsNoTracking()
+                .Where(s => s.Ativo)
+                .Select(s => s.EstabelecimentoId)
+                .Distinct()
+                .ToListAsync();
+
             var estabelecimentos = await _context.Estabelecimentos
+                .AsNoTracking()
+                .Where(e => idsComServicoAtivo.Contains(e.Id)
+                         || (estabelecimentoId.HasValue && e.Id == estabelecimentoId.Value))
                 .OrderBy(e => e.Nome)
                 .ToListAsync();
 
-            var servicos = await _context.Servicos
+            // Serviços ativos apenas do estabelecimento selecionado (cascata)
+            var servicosQuery = _context.Servicos
+                .AsNoTracking()
+                .Where(s => s.Ativo);
+
+            if (estabelecimentoId.HasValue)
+            {
+                servicosQuery = servicosQuery.Where(s => s.EstabelecimentoId == estabelecimentoId.Value);
+            }
+            else
+            {
+                servicosQuery = servicosQuery.Where(s => false);
+            }
+
+            var servicos = await servicosQuery
                 .OrderBy(s => s.Nome)
                 .Select(s => new
                 {
@@ -44,8 +72,45 @@ namespace HoraMarcada.Controllers
                 })
                 .ToListAsync();
 
+            // Dependentes (Filiados) da pessoa logada (ou todos para Admin)
+            var filiadosQuery = _context.Filiados.AsNoTracking().AsQueryable();
+            if (!EhAdmin())
+            {
+                var pessoaId = ObterPessoaIdLogada();
+                filiadosQuery = pessoaId.HasValue
+                    ? filiadosQuery.Where(f => f.PessoaId == pessoaId.Value)
+                    : filiadosQuery.Where(f => false);
+            }
+
+            var filiados = await filiadosQuery
+                .OrderBy(f => f.Nome)
+                .Select(f => new
+                {
+                    f.Id,
+                    NomeCompleto = (f.Nome + " " + f.Sobrenome).Trim()
+                })
+                .ToListAsync();
+
             ViewBag.Estabelecimentos = new SelectList(estabelecimentos, "Id", "Nome", estabelecimentoId);
             ViewBag.Servicos = new SelectList(servicos, "Id", "Descricao", servicoId);
+            ViewBag.FiliadoId = new SelectList(filiados, "Id", "NomeCompleto", filiadoId);
+        }
+
+        private async Task ValidarFiliadoDoTitularAsync(Agendamento agendamento)
+        {
+            if (!agendamento.FiliadoId.HasValue)
+                return;
+
+            var filiado = await _context.Filiados
+                .AsNoTracking()
+                .FirstOrDefaultAsync(f => f.Id == agendamento.FiliadoId.Value);
+
+            if (filiado == null || (!EhAdmin() && filiado.PessoaId != agendamento.PessoaId))
+            {
+                ModelState.AddModelError(
+                    nameof(agendamento.FiliadoId),
+                    "O dependente selecionado é inválido ou não pertence à sua conta.");
+            }
         }
 
         // GET: Agendamento
@@ -113,12 +178,19 @@ namespace HoraMarcada.Controllers
                 agendamento.PessoaId = pessoaId.Value;
             }
 
+            // Local e TipoServico são preenchidos automaticamente pelo AgendamentoService
+            ModelState.Remove(nameof(Agendamento.Local));
+            ModelState.Remove(nameof(Agendamento.TipoServico));
+
             // Regra 8: Não permite avaliar na criação
             agendamento.Avaliacao = null;
 
+            // Valida se o dependente (FiliadoId) pertence ao titular autenticado
+            await ValidarFiliadoDoTitularAsync(agendamento);
+
             if (!ModelState.IsValid)
             {
-                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
                 return View(agendamento);
             }
 
@@ -127,7 +199,7 @@ namespace HoraMarcada.Controllers
             if (!sucesso)
             {
                 ModelState.AddModelError(string.Empty, erro!);
-                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
                 return View(agendamento);
             }
 
@@ -151,7 +223,7 @@ namespace HoraMarcada.Controllers
             if (!EhAdmin() && agendamento.PessoaId != ObterPessoaIdLogada())
                 return Forbid();
 
-            await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+            await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
             return View(agendamento);
         }
 
@@ -180,6 +252,13 @@ namespace HoraMarcada.Controllers
                 agendamento.PessoaId = existente.PessoaId;
             }
 
+            // Local e TipoServico são mantidos/preenchidos automaticamente pelo serviço
+            ModelState.Remove(nameof(Agendamento.Local));
+            ModelState.Remove(nameof(Agendamento.TipoServico));
+
+            // Valida se o dependente (FiliadoId) pertence ao titular
+            await ValidarFiliadoDoTitularAsync(agendamento);
+
             // Regra 8: Só permite avaliar se o status for Concluido
             if (agendamento.Avaliacao.HasValue && agendamento.Status != StatusAgendamento.Concluido)
             {
@@ -189,7 +268,7 @@ namespace HoraMarcada.Controllers
 
             if (!ModelState.IsValid)
             {
-                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
                 return View(agendamento);
             }
 
@@ -200,7 +279,7 @@ namespace HoraMarcada.Controllers
                 if (!cancelado)
                 {
                     ModelState.AddModelError(string.Empty, erroCancelamento!);
-                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
                     return View(agendamento);
                 }
 
@@ -220,13 +299,15 @@ namespace HoraMarcada.Controllers
                 if (!sucesso)
                 {
                     ModelState.AddModelError(string.Empty, erro!);
-                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
                     return View(agendamento);
                 }
             }
             else
             {
                 agendamento.DataHoraFim = existente.DataHoraFim;
+                agendamento.Local = existente.Local;
+                agendamento.TipoServico = existente.TipoServico;
             }
 
             _context.Update(agendamento);
@@ -282,6 +363,27 @@ namespace HoraMarcada.Controllers
                 TempData["Sucesso"] = "Avaliação registrada com sucesso.";
 
             return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // GET: Agendamento/ServicosPorEstabelecimento?estabelecimentoId=1 (Cascata de serviços ativos)
+        [HttpGet]
+        public async Task<IActionResult> ServicosPorEstabelecimento(int estabelecimentoId)
+        {
+            var servicos = await _context.Servicos
+                .AsNoTracking()
+                .Where(s => s.EstabelecimentoId == estabelecimentoId && s.Ativo)
+                .OrderBy(s => s.Nome)
+                .Select(s => new
+                {
+                    id = s.Id,
+                    nome = s.Nome,
+                    duracaoMinutos = s.DuracaoMinutos,
+                    valor = s.Valor,
+                    descricao = $"{s.Nome} ({s.DuracaoMinutos} min — {s.Valor:C})"
+                })
+                .ToListAsync();
+
+            return Json(servicos);
         }
 
         // GET: Agendamento/HorariosLivres?estabelecimentoId=1&servicoId=1&data=2026-12-05 (Regra 4)

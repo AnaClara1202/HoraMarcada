@@ -9,33 +9,44 @@
 <hr />
 <div class="row">
     <div class="col-md-4">
-        <form asp-action="Create">
+        <form asp-action="Create" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            
+
             <div class="form-group mb-3">
                 <label asp-for="Celular" class="control-label"></label>
                 <input asp-for="Celular" class="form-control" />
                 <span asp-validation-for="Celular" class="text-danger"></span>
             </div>
+
             <div class="form-group mb-3">
                 <label asp-for="Whatsapp" class="control-label"></label>
                 <input asp-for="Whatsapp" class="form-control" />
                 <span asp-validation-for="Whatsapp" class="text-danger"></span>
             </div>
+
             <div class="form-group mb-3">
                 <label asp-for="TelefoneFixo" class="control-label"></label>
                 <input asp-for="TelefoneFixo" class="form-control" />
                 <span asp-validation-for="TelefoneFixo" class="text-danger"></span>
             </div>
+
             <div class="form-group mb-3">
                 <label asp-for="Comercial" class="control-label"></label>
                 <input asp-for="Comercial" class="form-control" />
                 <span asp-validation-for="Comercial" class="text-danger"></span>
             </div>
-            <div class="form-group mb-3">
-                <label asp-for="PessoaId" class="control-label">Pessoa</label>
-                <select asp-for="PessoaId" class="form-control" asp-items="ViewBag.PessoaId"></select>
-            </div>
+
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="form-group mb-3">
+                    <label asp-for="PessoaId" class="control-label">Pessoa</label>
+                    <select asp-for="PessoaId" class="form-select" asp-items="ViewBag.PessoaId">
+                        <option value="">Selecione...</option>
+                    </select>
+                    <span asp-validation-for="PessoaId" class="text-danger"></span>
+                </div>
+            }
+
             <div class="form-group">
                 <input type="submit" value="Salvar" class="btn btn-primary" />
                 <a asp-action="Index" class="btn btn-secondary">Voltar</a>

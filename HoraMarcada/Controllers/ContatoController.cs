@@ -26,6 +26,11 @@ namespace HoraMarcada.Controllers
 
         private bool EhAdmin() => User.IsInRole("Admin");
 
+        private void CarregarPessoasSelectList(int? selecionadoId = null)
+        {
+            ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", selecionadoId);
+        }
+
         // GET: Contato
         public async Task<IActionResult> Index()
         {
@@ -46,7 +51,7 @@ namespace HoraMarcada.Controllers
         {
             if (EhAdmin())
             {
-                ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome");
+                CarregarPessoasSelectList();
             }
             return View();
         }
@@ -60,7 +65,13 @@ namespace HoraMarcada.Controllers
             {
                 var pessoaId = ObterPessoaIdLogada();
                 if (pessoaId == null) return Forbid();
+
+                // Vincula ao titular autenticado e revalida para satisfazer IValidatableObject
                 contato.PessoaId = pessoaId.Value;
+                contato.EstabelecimentoId = null;
+
+                ModelState.Clear();
+                TryValidateModel(contato);
             }
 
             if (ModelState.IsValid)
@@ -72,7 +83,7 @@ namespace HoraMarcada.Controllers
 
             if (EhAdmin())
             {
-                ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", contato.PessoaId);
+                CarregarPessoasSelectList(contato.PessoaId);
             }
             return View(contato);
         }
@@ -90,7 +101,7 @@ namespace HoraMarcada.Controllers
 
             if (EhAdmin())
             {
-                ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", contato.PessoaId);
+                CarregarPessoasSelectList(contato.PessoaId);
             }
             return View(contato);
         }
@@ -111,7 +122,12 @@ namespace HoraMarcada.Controllers
                 if (pessoaId == null || existente.PessoaId != pessoaId.Value)
                     return Forbid();
 
+                // Mantém o vínculo com o titular autenticado e revalida o modelo
                 contato.PessoaId = pessoaId.Value;
+                contato.EstabelecimentoId = null;
+
+                ModelState.Clear();
+                TryValidateModel(contato);
             }
 
             if (ModelState.IsValid)
@@ -131,7 +147,7 @@ namespace HoraMarcada.Controllers
 
             if (EhAdmin())
             {
-                ViewData["PessoaId"] = new SelectList(_context.Pessoas, "Id", "Nome", contato.PessoaId);
+                CarregarPessoasSelectList(contato.PessoaId);
             }
             return View(contato);
         }
