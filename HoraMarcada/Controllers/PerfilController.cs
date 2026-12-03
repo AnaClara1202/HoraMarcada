@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using HoraMarcada.Data;
 using HoraMarcada.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -46,7 +46,7 @@ namespace HoraMarcada.Controllers
             {
                 PessoaId = pessoa.Id,
                 Pessoa = pessoa,
-                DataNascimento = DateTime.Today.AddYears(-10)
+                DataNascimento = HoraMarcada.Helpers.HorarioBrasil.Padrao.Hoje.AddYears(-10)
             };
 
             return View(pessoa);
@@ -69,6 +69,15 @@ namespace HoraMarcada.Controllers
 
             novoDependente.PessoaId = pessoaId.Value;
             novoDependente.Pessoa = pessoa;
+
+            // CPF sempre só com números, para o índice único funcionar
+            novoDependente.CPF = HoraMarcada.Helpers.Documento.NormalizarCpf(novoDependente.CPF);
+
+            if (novoDependente.CPF != null &&
+                await _context.Filiados.AnyAsync(f => f.CPF == novoDependente.CPF))
+            {
+                ModelState.AddModelError("CPF", "Este CPF já está cadastrado como dependente.");
+            }
 
             if (ModelState.IsValid)
             {

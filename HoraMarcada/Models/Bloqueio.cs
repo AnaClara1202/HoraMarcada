@@ -12,11 +12,11 @@ namespace HoraMarcada.Models
 
         [Required(ErrorMessage = "Informe o início.")]
         [Display(Name = "Início")]
-        public DateTime DataHoraInicio { get; set; } = DateTime.Today;
+        public DateTime DataHoraInicio { get; set; } = HoraMarcada.Helpers.HorarioBrasil.Padrao.Hoje;
 
         [Required(ErrorMessage = "Informe o fim.")]
         [Display(Name = "Fim")]
-        public DateTime DataHoraFim { get; set; } = DateTime.Today.AddDays(1).AddMinutes(-1);
+        public DateTime DataHoraFim { get; set; } = HoraMarcada.Helpers.HorarioBrasil.Padrao.Hoje.AddDays(1).AddMinutes(-1);
 
         [MaxLength(200)]
         [Display(Name = "Motivo")]

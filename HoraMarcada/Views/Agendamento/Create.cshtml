@@ -245,8 +245,8 @@
                         <input id="dataDiaInput"
                                type="date"
                                class="form-control"
-                               min="@DateTime.Today.ToString("yyyy-MM-dd")"
-                               value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                               min="@HoraMarcada.Helpers.HorarioBrasil.Padrao.Hoje.ToString("yyyy-MM-dd")"
+                               value="@HoraMarcada.Helpers.HorarioBrasil.Padrao.Hoje.ToString("yyyy-MM-dd")" />
                     </div>
 
                     <div class="col-md-8">
@@ -409,7 +409,9 @@
                 slotsMensagem.style.display = 'block';
 
                 try {
-                    const url = `/Agendamento/HorariosLivres?estabelecimentoId=${encodeURIComponent(estId)}&servicoId=${encodeURIComponent(srvId)}&data=${encodeURIComponent(data)}`;
+                    const profInput = document.getElementById('Profissional');
+                    const prof = profInput ? profInput.value.trim() : '';
+                    const url = `/Agendamento/HorariosLivres?estabelecimentoId=${encodeURIComponent(estId)}&servicoId=${encodeURIComponent(srvId)}&data=${encodeURIComponent(data)}&profissional=${encodeURIComponent(prof)}`;
                     const resp = await fetch(url);
                     const slots = await resp.json();
 
@@ -442,6 +444,8 @@
             estSelect.addEventListener('change', carregarServicosPorEstabelecimento);
             srvSelect.addEventListener('change', carregarHorariosLivres);
             dataInput.addEventListener('change', carregarHorariosLivres);
+            const profCampo = document.getElementById('Profissional');
+            if (profCampo) profCampo.addEventListener('change', carregarHorariosLivres);
         })();
     </script>
 }

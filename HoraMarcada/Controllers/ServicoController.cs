@@ -98,6 +98,13 @@ namespace HoraMarcada.Controllers
             var item = await BuscarAsync(id);
             if (item == null) return NotFound();
 
+            // Serviço com agendamentos não pode ser apagado (o banco recusa e daria erro 500)
+            if (await _context.Agendamentos.AnyAsync(a => a.ServicoId == item.Id))
+            {
+                TempData["Erro"] = "Este serviço já tem agendamentos e não pode ser excluído. Desative-o (desmarque \"Ativo\") para ele não aparecer mais para os clientes.";
+                return RedirectToAction(nameof(Index));
+            }
+
             _context.Servicos.Remove(item);
             await _context.SaveChangesAsync();
 

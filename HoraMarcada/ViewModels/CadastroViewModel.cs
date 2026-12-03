@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using HoraMarcada.Validation;
 
 namespace HoraMarcada.ViewModels
@@ -21,7 +21,7 @@ namespace HoraMarcada.ViewModels
         [Required(ErrorMessage = "A data de nascimento é obrigatória.")]
         [DataType(DataType.Date)]
         [Display(Name = "Data de Nascimento")]
-        public DateTime DataNascimento { get; set; } = DateTime.Today.AddYears(-18);
+        public DateTime DataNascimento { get; set; } = HoraMarcada.Helpers.HorarioBrasil.Padrao.Hoje.AddYears(-18);
 
         [Required(ErrorMessage = "O e-mail é obrigatório.")]
         [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]

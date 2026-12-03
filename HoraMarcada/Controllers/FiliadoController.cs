@@ -1,9 +1,10 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using HoraMarcada.Data;
+using HoraMarcada.Helpers;
 using HoraMarcada.Models;
 
 namespace HoraMarcada.Controllers
@@ -118,14 +119,11 @@ namespace HoraMarcada.Controllers
                 ModelState.AddModelError("PessoaId", "Selecione um titular responsável válido.");
             }
 
-            if (string.IsNullOrWhiteSpace(filiado.CPF))
-            {
-                filiado.CPF = null;
-            }
-            else
-            {
-                filiado.CPF = filiado.CPF.Trim();
-            }
+            // CPF sempre só com números, para o índice único funcionar
+            filiado.CPF = Documento.NormalizarCpf(filiado.CPF);
+
+            if (filiado.CPF != null && await _context.Filiados.AnyAsync(f => f.CPF == filiado.CPF))
+                ModelState.AddModelError("CPF", "Este CPF já está cadastrado como dependente.");
 
             if (!ModelState.IsValid)
             {
@@ -184,7 +182,10 @@ namespace HoraMarcada.Controllers
                 ModelState.AddModelError("PessoaId", "Selecione um titular responsável válido.");
             }
 
-            filiado.CPF = string.IsNullOrWhiteSpace(filiado.CPF) ? null : filiado.CPF.Trim();
+            filiado.CPF = Documento.NormalizarCpf(filiado.CPF);
+
+            if (filiado.CPF != null && await _context.Filiados.AnyAsync(f => f.CPF == filiado.CPF && f.Id != filiado.Id))
+                ModelState.AddModelError("CPF", "Este CPF já está cadastrado como dependente.");
 
             if (!ModelState.IsValid)
             {
@@ -231,6 +232,13 @@ namespace HoraMarcada.Controllers
 
             if (!EhAdmin() && filiado.PessoaId != ObterPessoaIdLogada())
                 return Forbid();
+
+            // Dependente com agendamentos não pode ser apagado (o banco recusa e daria erro 500)
+            if (await _context.Agendamentos.AnyAsync(a => a.FiliadoId == filiado.Id))
+            {
+                TempData["Erro"] = "Não é possível excluir um dependente que possui agendamentos.";
+                return RedirectToAction(nameof(Index));
+            }
 
             _context.Filiados.Remove(filiado);
             await _context.SaveChangesAsync();
