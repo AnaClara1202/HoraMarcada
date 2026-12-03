@@ -1,14 +1,12 @@
-﻿@model HoraMarcada.Models.Pessoa
+﻿@model IEnumerable<HoraMarcada.Models.Pessoa>
 @using HoraMarcada.Models
 
 @{
-    ViewData["Title"] = "Meu Perfil";
-    var dependentes = ViewBag.Dependentes as List<Filiado> ?? new List<Filiado>();
-    var novoDependente = ViewBag.NovoDependente as Filiado ?? new Filiado
-    {
-        DataNascimento = DateTime.Today.AddYears(-10)
-    };
-    var nomeResponsavelAtual = $"{Model.Nome} {Model.Sobrenome}".Trim();
+    ViewData["Title"] = "Pessoas Cadastradas";
+    var pessoas = Model?.ToList() ?? new List<Pessoa>();
+    var totalPessoas = pessoas.Count;
+    var totalAtivos = pessoas.Count(p => string.Equals(p.Usuario?.Status, "Ativo", StringComparison.OrdinalIgnoreCase));
+    var totalComConta = pessoas.Count(p => p.Usuario != null);
 }
 
 <style>
@@ -27,12 +25,12 @@
         color: var(--hm-text);
     }
 
-    .perfil-wrapper {
-        max-width: 960px;
+    .pessoas-wrapper {
+        max-width: 1120px;
         margin: 2rem auto;
     }
 
-    .perfil-card {
+    .pessoas-card {
         background: #ffffff;
         border: 1px solid var(--hm-lavender);
         border-radius: 20px;
@@ -41,13 +39,22 @@
         margin-bottom: 1.5rem;
     }
 
-    .perfil-header {
+    .pessoas-header {
         background: linear-gradient(135deg, var(--hm-wisteria) 0%, var(--hm-periwinkle) 55%, var(--hm-aqua) 100%);
         padding: 1.75rem 2.25rem;
         color: #ffffff;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
     }
 
-    .perfil-body {
+    .pessoas-header h1 {
+        color: #ffffff;
+    }
+
+    .pessoas-body {
         padding: 1.75rem 2.25rem;
     }
 
@@ -62,158 +69,252 @@
         border-bottom: 2px solid var(--hm-lavender);
     }
 
-    .form-label {
+    .stat-pill {
+        background: #fcfbfd;
+        border: 1.5px solid var(--hm-lavender);
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+        height: 100%;
+    }
+
+    .stat-pill-label {
+        font-size: 0.78rem;
         font-weight: 600;
-        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--hm-muted);
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-pill-value {
+        font-size: 1.6rem;
+        font-weight: 800;
         color: var(--hm-text);
-        margin-bottom: 0.35rem;
+        line-height: 1.1;
     }
 
     .form-control {
         border: 1.5px solid var(--hm-lavender);
         border-radius: 12px;
-        padding: 0.6rem 0.85rem;
+        padding: 0.6rem 0.9rem;
         background-color: #fcfbfd;
         color: var(--hm-text);
     }
 
-        .form-control:focus {
-            border-color: var(--hm-wisteria);
-            background-color: #ffffff;
-            box-shadow: 0 0 0 4px rgba(192, 185, 221, 0.35);
-        }
+    .form-control:focus {
+        border-color: var(--hm-wisteria);
+        background-color: #ffffff;
+        box-shadow: 0 0 0 4px rgba(192, 185, 221, 0.35);
+    }
+
+    .pessoa-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, rgba(128, 161, 212, 0.22), rgba(117, 201, 200, 0.25));
+        color: #4A6FA5;
+        font-weight: 700;
+        font-size: 0.88rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .badge-status-ativo {
+        background-color: rgba(117, 201, 200, 0.22);
+        color: #1F6E6D;
+        font-weight: 600;
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+    }
+
+    .badge-status-outro {
+        background-color: rgba(192, 185, 221, 0.28);
+        color: #4E437A;
+        font-weight: 600;
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+    }
 
     .btn-hm-primary {
         background: linear-gradient(135deg, var(--hm-wisteria), var(--hm-aqua));
         color: #ffffff;
         border: none;
         border-radius: 12px;
-        padding: 0.6rem 1.5rem;
+        padding: 0.55rem 1.25rem;
         font-weight: 600;
     }
 
-        .btn-hm-primary:hover {
-            color: #ffffff;
+    .btn-hm-primary:hover {
+        color: #ffffff;
+        opacity: 0.95;
+    }
+
+    @@media (max-width: 767.98px) {
+        .pessoas-header,
+        .pessoas-body {
+            padding: 1.35rem 1.25rem;
         }
+    }
 </style>
 
-<div class="perfil-wrapper">
-    <div class="perfil-card">
-        <div class="perfil-header">
-            <h1 class="h3 fw-bold mb-1">Meu Perfil</h1>
-            <p class="mb-0 opacity-90">Gerencie seus dados e os dependentes habilitados para agendamento.</p>
+<div class="pessoas-wrapper">
+    <div class="pessoas-card">
+        <div class="pessoas-header">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Pessoas Cadastradas</h1>
+                <p class="mb-0 opacity-90">Painel administrativo de titulares registrados na plataforma HoraMarcada.</p>
+            </div>
+            <span class="badge bg-white text-dark px-3 py-2 rounded-pill shadow-sm">
+                @totalPessoas @(totalPessoas == 1 ? "titular" : "titulares")
+            </span>
         </div>
 
-        <div class="perfil-body">
+        <div class="pessoas-body">
             @if (TempData["Sucesso"] != null)
             {
                 <div class="alert alert-success rounded-3">@TempData["Sucesso"]</div>
             }
 
-            @if (TempData["ErroDependente"] != null)
+            @if (TempData["Erro"] != null)
             {
-                <div class="alert alert-danger rounded-3">@TempData["ErroDependente"]</div>
+                <div class="alert alert-danger rounded-3">@TempData["Erro"]</div>
             }
 
-            <div class="section-title">Meus Dados</div>
+            <div class="section-title">Resumo Geral</div>
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
-                    <div class="small text-muted">Nome completo</div>
-                    <div class="fw-semibold">@Model.Nome @Model.Sobrenome</div>
+                    <div class="stat-pill">
+                        <div class="stat-pill-label">Total de Pessoas</div>
+                        <div class="stat-pill-value">@totalPessoas</div>
+                    </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="small text-muted">E-mail</div>
-                    <div class="fw-semibold">@(Model.Usuario?.Email ?? User.Identity?.Name)</div>
+                    <div class="stat-pill">
+                        <div class="stat-pill-label">Com Acesso Vinculado</div>
+                        <div class="stat-pill-value">@totalComConta</div>
+                    </div>
                 </div>
                 <div class="col-md-4">
-                    <div class="small text-muted">CPF</div>
-                    <div class="fw-semibold">@Model.CPF</div>
+                    <div class="stat-pill">
+                        <div class="stat-pill-label">Contas Ativas</div>
+                        <div class="stat-pill-value">@totalAtivos</div>
+                    </div>
                 </div>
             </div>
 
-            <div class="section-title">Dependentes Cadastrados</div>
-            @if (dependentes.Count == 0)
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+                <div class="section-title mb-0 flex-grow-1">Listagem de Titulares</div>
+                <div style="min-width: 260px;">
+                    <input type="search"
+                           id="filtroPessoas"
+                           class="form-control"
+                           placeholder="Filtrar por nome, CPF ou e-mail..."
+                           aria-label="Filtrar pessoas cadastradas" />
+                </div>
+            </div>
+
+            @if (totalPessoas == 0)
             {
-                <p class="text-muted mb-4">Você ainda não cadastrou nenhum dependente.</p>
+                <div class="text-center py-5">
+                    <p class="text-muted mb-3">Nenhuma pessoa cadastrada até o momento.</p>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-hm-primary">Voltar ao Início</a>
+                </div>
             }
             else
             {
-                <div class="table-responsive mb-4">
-                    <table class="table align-middle">
+                <div class="table-responsive">
+                    <table class="table align-middle table-hover" id="tabelaPessoas">
                         <thead>
                             <tr>
-                                <th>Nome</th>
+                                <th>ID</th>
+                                <th>Titular</th>
                                 <th>CPF</th>
                                 <th>Nascimento</th>
-                                <th>Responsável</th>
-                                <th class="text-end">Ação</th>
+                                <th>E-mail</th>
+                                <th>Tipo / Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var dep in dependentes)
+                            @foreach (var item in pessoas)
                             {
-                                <tr>
-                                    <td class="fw-semibold">@dep.Nome @dep.Sobrenome</td>
-                                    <td>@dep.CPF</td>
-                                    <td>@dep.DataNascimento.ToString("dd/MM/yyyy")</td>
-                                    <td>@nomeResponsavelAtual</td>
-                                    <td class="text-end">
-                                        <form asp-action="RemoverDependente" asp-route-id="@dep.Id" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-3">Remover</button>
-                                        </form>
+                                var nomeCompleto = $"{item.Nome} {item.Sobrenome}".Trim();
+                                var inicialNome = !string.IsNullOrWhiteSpace(item.Nome) ? item.Nome[0].ToString().ToUpperInvariant() : "?";
+                                var inicialSobrenome = !string.IsNullOrWhiteSpace(item.Sobrenome) ? item.Sobrenome[0].ToString().ToUpperInvariant() : "";
+                                var iniciais = $"{inicialNome}{inicialSobrenome}";
+                                var status = item.Usuario?.Status;
+                                var ehAtivo = string.Equals(status, "Ativo", StringComparison.OrdinalIgnoreCase);
+
+                                <tr class="linha-pessoa"
+                                    data-busca="@($"{nomeCompleto} {item.CPF} {item.Usuario?.Email}".ToLowerInvariant())">
+                                    <td class="text-muted fw-semibold">#@item.Id</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="pessoa-avatar">@iniciais</span>
+                                            <span class="fw-semibold">@nomeCompleto</span>
+                                        </div>
+                                    </td>
+                                    <td>@(string.IsNullOrWhiteSpace(item.CPF) ? "—" : item.CPF)</td>
+                                    <td>@item.DataNascimento.ToString("dd/MM/yyyy")</td>
+                                    <td>@(item.Usuario?.Email ?? "—")</td>
+                                    <td>
+                                        @if (item.Usuario != null)
+                                        {
+                                            <span class="@(ehAtivo ? "badge-status-ativo" : "badge-status-outro")">
+                                                @(string.IsNullOrWhiteSpace(status) ? "Vinculado" : status)
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">Sem usuário</span>
+                                        }
                                     </td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
+
+                <div id="semResultadosFiltro" class="text-center py-4 text-muted d-none">
+                    Nenhuma pessoa encontrada para o filtro informado.
+                </div>
             }
 
-            <div class="section-title">Adicionar Dependente</div>
-            <form asp-action="AdicionarDependente" method="post">
-                @Html.AntiForgeryToken()
-                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
-
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label for="Nome" class="form-label">Nome</label>
-                        <input id="Nome" name="Nome" value="@novoDependente.Nome" class="form-control" required />
-                    </div>
-
-                    <div class="col-md-4">
-                        <label for="Sobrenome" class="form-label">Sobrenome</label>
-                        <input id="Sobrenome" name="Sobrenome" value="@novoDependente.Sobrenome" class="form-control" required />
-                    </div>
-
-                    <div class="col-md-4">
-                        <label for="CPF" class="form-label">CPF</label>
-                        <input id="CPF" name="CPF" value="@novoDependente.CPF" class="form-control" required />
-                    </div>
-
-                    <div class="col-md-6">
-                        <label for="DataNascimento" class="form-label">Data de nascimento</label>
-                        <input id="DataNascimento" name="DataNascimento" type="date"
-                               value="@novoDependente.DataNascimento.ToString("yyyy-MM-dd")" class="form-control" required />
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">Responsável</label>
-                        <input type="text" value="@nomeResponsavelAtual" class="form-control" readonly />
-                    </div>
-                </div>
-
-                <div class="d-flex justify-content-end gap-2 mt-4">
-                    <a asp-controller="Agendamento" asp-action="Create" class="btn btn-light border rounded-3">Ir para Agendamento</a>
-                    <button type="submit" class="btn btn-hm-primary">Salvar Dependente</button>
-                </div>
-            </form>
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a asp-controller="Filiado" asp-action="Index" class="btn btn-light border rounded-3">Ver Dependentes</a>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-hm-primary">Voltar ao Início</a>
+            </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const inputFiltro = document.getElementById("filtroPessoas");
+            const linhas = document.querySelectorAll("#tabelaPessoas tbody .linha-pessoa");
+            const avisoVazio = document.getElementById("semResultadosFiltro");
+
+            if (!inputFiltro || linhas.length === 0) return;
+
+            inputFiltro.addEventListener("input", () => {
+                const termo = inputFiltro.value.trim().toLowerCase();
+                let visiveis = 0;
+
+                linhas.forEach((linha) => {
+                    const texto = linha.getAttribute("data-busca") || "";
+                    const mostrar = !termo || texto.includes(termo);
+                    linha.classList.toggle("d-none", !mostrar);
+                    if (mostrar) visiveis++;
+                });
+
+                if (avisoVazio) {
+                    avisoVazio.classList.toggle("d-none", visiveis > 0);
+                }
+            });
+        });
+    </script>
 }

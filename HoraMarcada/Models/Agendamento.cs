@@ -15,15 +15,17 @@ namespace HoraMarcada.Models
 
         public DateTime DataHoraFim { get; set; }
 
+        // Preenchido automaticamente pelo AgendamentoService a partir do Serviço selecionado
         [MaxLength(150)]
-        public string TipoServico { get; set; } = string.Empty;
+        public string? TipoServico { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "O profissional é obrigatório.")]
         [MaxLength(150)]
         public string Profissional { get; set; } = string.Empty;
 
+        // Preenchido automaticamente pelo AgendamentoService a partir do Estabelecimento selecionado
         [MaxLength(150)]
-        public string Local { get; set; } = string.Empty;
+        public string? Local { get; set; } = string.Empty;
 
         [Range(0, 999999.99, ErrorMessage = "Informe um valor válido.")]
         public decimal ValorServico { get; set; }
