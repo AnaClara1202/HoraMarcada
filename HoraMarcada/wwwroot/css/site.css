@@ -810,3 +810,84 @@ footer.footer,
         transition: none !important;
     }
 }
+/* ==========================================================================
+   BOTÕES DE AÇÃO DA NAVBAR (Sou empresa, Entrar, Cadastrar)
+   ========================================================================== */
+.hm-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.hm-btn-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 1.05rem;
+    border-radius: var(--hm-radius-sm);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.2s var(--hm-ease), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+    .hm-btn-nav:hover {
+        transform: translateY(-1px);
+    }
+
+    .hm-btn-nav:active {
+        transform: translateY(0);
+    }
+
+/* Sou empresa — discreto com borda suave */
+.hm-btn-ghost {
+    color: var(--hm-ink-secondary);
+    background-color: transparent;
+    border: 1.5px solid var(--hm-lavender);
+}
+
+    .hm-btn-ghost:hover {
+        background-color: var(--hm-floral);
+        border-color: var(--hm-wisteria);
+        color: var(--hm-ink);
+    }
+
+/* Entrar — preenchimento suave na paleta */
+.hm-btn-soft {
+    color: var(--hm-wisteria-deep);
+    background-color: var(--hm-wisteria-soft);
+    border: 1.5px solid transparent;
+}
+
+    .hm-btn-soft:hover {
+        background-color: rgba(128, 161, 212, 0.24);
+        color: var(--hm-ink);
+    }
+
+/* Cadastrar — destaque principal */
+.hm-btn-primary-nav {
+    color: #FFFFFF;
+    background: var(--hm-gradient-btn);
+    border: none;
+    box-shadow: 0 4px 12px rgba(128, 161, 212, 0.3);
+}
+
+    .hm-btn-primary-nav:hover {
+        color: #FFFFFF;
+        background: linear-gradient(135deg, #5F84C0 0%, #6D91CC 55%, #55AAA9 100%);
+        box-shadow: 0 8px 18px rgba(128, 161, 212, 0.42);
+    }
+
+@media (max-width: 991.98px) {
+    .hm-nav-actions {
+        margin-top: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .hm-btn-nav {
+        flex: 1 1 auto;
+    }
+}

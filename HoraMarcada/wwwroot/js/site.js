@@ -104,4 +104,66 @@
 
         counters.forEach((c) => counterObserver.observe(c));
     }
+
+    // 6. Máscara de CNPJ (suporta padrão numérico e alfanumérico da Receita Federal)
+    document.querySelectorAll('input[name*="CNPJ" i], input[id*="CNPJ" i]').forEach((input) => {
+        input.setAttribute("maxlength", "18");
+        input.addEventListener("input", () => {
+            let v = input.value.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 14);
+            // Os 2 últimos dígitos (DV) são sempre numéricos
+            if (v.length > 12) {
+                v = v.slice(0, 12) + v.slice(12).replace(/[^0-9]/g, "");
+            }
+            if (v.length > 12) v = v.replace(/^(.{2})(.{3})(.{3})(.{4})(.{1,2})$/, "$1.$2.$3/$4-$5");
+            else if (v.length > 8) v = v.replace(/^(.{2})(.{3})(.{3})(.{1,4})$/, "$1.$2.$3/$4");
+            else if (v.length > 5) v = v.replace(/^(.{2})(.{3})(.{1,3})$/, "$1.$2.$3");
+            else if (v.length > 2) v = v.replace(/^(.{2})(.{1,3})$/, "$1.$2");
+            input.value = v;
+        });
+    });
+
+    // 7. Máscara de CEP + Busca automática no ViaCEP
+    document.querySelectorAll('input[name*="CEP" i], input[id*="CEP" i]').forEach((cepInput) => {
+        cepInput.setAttribute("maxlength", "9");
+
+        const buscarCep = async () => {
+            const cep = cepInput.value.replace(/\D/g, "");
+            if (cep.length !== 8) return;
+
+            const form = cepInput.closest("form") || document;
+            const rua = form.querySelector('input[name*="Rua" i], input[name*="Logradouro" i]');
+            const bairro = form.querySelector('input[name*="Bairro" i]');
+            const cidade = form.querySelector('input[name*="Cidade" i]');
+            const uf = form.querySelector('input[name*="UF" i], input[name*="Estado" i], select[name*="UF" i]');
+            const numero = form.querySelector('input[name*="Numero" i]');
+
+            try {
+                cepInput.classList.remove("is-invalid");
+                const resp = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+                const data = await resp.json();
+
+                if (data.erro) {
+                    cepInput.classList.add("is-invalid");
+                    return;
+                }
+
+                if (rua && data.logradouro) rua.value = data.logradouro;
+                if (bairro && data.bairro) bairro.value = data.bairro;
+                if (cidade && data.localidade) cidade.value = data.localidade;
+                if (uf && data.uf) uf.value = data.uf;
+                if (numero) numero.focus();
+            } catch {
+                // Falha de rede silenciosa para não travar o preenchimento manual
+            }
+        };
+
+        cepInput.addEventListener("input", () => {
+            let v = cepInput.value.replace(/\D/g, "").slice(0, 8);
+            if (v.length > 5) v = v.replace(/^(\d{5})(\d{1,3})$/, "$1-$2");
+            cepInput.value = v;
+            if (v.length === 9) buscarCep();
+        });
+
+        cepInput.addEventListener("blur", buscarCep);
+    });
 });

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using HoraMarcada.Validation;
 
 namespace HoraMarcada.ViewModels
 {
@@ -18,6 +19,7 @@ namespace HoraMarcada.ViewModels
 
         [Required(ErrorMessage = "Informe o CNPJ.")]
         [MaxLength(18)]
+        [CnpjValido(ErrorMessage = "Informe um CNPJ válido.")]
         [Display(Name = "CNPJ")]
         public string CNPJ { get; set; } = string.Empty;
 
