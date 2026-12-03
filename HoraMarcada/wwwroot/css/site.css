@@ -891,3 +891,15 @@ footer.footer,
         flex: 1 1 auto;
     }
 }
+
+/* ===== Campo de senha com "olhinho" ===== */
+.campo-senha {
+    padding-right: 2.75rem;
+}
+
+/* O ícone verde/vermelho do Bootstrap fica à esquerda do olhinho */
+.campo-senha.is-valid,
+.campo-senha.is-invalid {
+    padding-right: 4.75rem;
+    background-position: right 2.6rem center;
+}

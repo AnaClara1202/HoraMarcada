@@ -1,4 +1,4 @@
-﻿document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", () => {
     // 1. Injeta automaticamente a barra de progresso no topo se não existir no _Layout
     let progressBar = document.getElementById("hm-scroll-progress");
     if (!progressBar) {
@@ -167,3 +167,70 @@
         cepInput.addEventListener("blur", buscarCep);
     });
 });
+// ===== Senha: botão "olhinho" para mostrar/esconder e confirmação em verde =====
+(function () {
+    const olhoAberto = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.17 8a13 13 0 0 1 1.66-2.04C4.12 4.67 5.88 3.5 8 3.5s3.88 1.17 5.17 2.46A13 13 0 0 1 14.83 8c-.06.09-.13.2-.21.32-.36.53-.88 1.23-1.45 1.72C11.88 11.33 10.12 12.5 8 12.5s-3.88-1.17-5.17-2.46A13 13 0 0 1 1.17 8"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/></svg>';
+    const olhoFechado = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M13.36 11.24C15.07 9.71 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.59l.77.77A6 6 0 0 1 8 3.5c2.12 0 3.88 1.17 5.17 2.46A13 13 0 0 1 14.83 8c-.06.09-.13.2-.21.32-.36.53-.88 1.23-1.45 1.72q-.37.33-.81.63z"/><path d="M11.3 9.18a3.5 3.5 0 0 0-4.47-4.47l.82.82a2.5 2.5 0 0 1 2.83 2.83zm-2.94 1.38.82.82a3.5 3.5 0 0 1-4.47-4.47l.82.82a2.5 2.5 0 0 0 2.83 2.83"/><path d="M3.35 5.47q-.27.24-.52.49A13 13 0 0 0 1.17 8l.21.32c.36.53.88 1.23 1.45 1.72C4.12 11.33 5.88 12.5 8 12.5c.72 0 1.4-.13 2.02-.38l.77.78A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.94-1.72 2.64-3.24zm10.3 8.89-12-12 .7-.7 12 12z"/></svg>';
+
+    // 1) Olhinho em todo campo de senha
+    document.querySelectorAll('input[type="password"]').forEach(function (campo) {
+        const caixa = document.createElement('div');
+        caixa.className = 'position-relative';
+        campo.parentNode.insertBefore(caixa, campo);
+        caixa.appendChild(campo);
+        campo.classList.add('campo-senha');
+
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'btn btn-link position-absolute top-50 end-0 translate-middle-y text-secondary px-2';
+        botao.setAttribute('aria-label', 'Mostrar senha');
+        botao.title = 'Mostrar senha';
+        botao.tabIndex = -1;
+        botao.innerHTML = olhoAberto;
+
+        botao.addEventListener('click', function () {
+            const mostrando = campo.type === 'text';
+            campo.type = mostrando ? 'password' : 'text';
+            botao.innerHTML = mostrando ? olhoAberto : olhoFechado;
+            botao.title = mostrando ? 'Mostrar senha' : 'Esconder senha';
+            botao.setAttribute('aria-label', botao.title);
+            campo.focus();
+        });
+
+        caixa.appendChild(botao);
+    });
+
+    // 2) "Confirmar senha" fica verde quando é igual à senha, vermelho quando diferente
+    const senha = document.getElementById('Senha');
+    const confirmar = document.getElementById('ConfirmarSenha');
+    if (!senha || !confirmar) return;
+
+    let aviso = document.getElementById('aviso-confirmar-senha');
+    if (!aviso) {
+        aviso = document.createElement('div');
+        aviso.id = 'aviso-confirmar-senha';
+        aviso.className = 'small mt-1';
+        confirmar.closest('.position-relative').insertAdjacentElement('afterend', aviso);
+    }
+
+    function conferir() {
+        confirmar.classList.remove('is-valid', 'is-invalid');
+        aviso.textContent = '';
+        aviso.className = 'small mt-1';
+
+        if (confirmar.value === '') return;
+
+        if (confirmar.value === senha.value) {
+            confirmar.classList.add('is-valid');
+            aviso.textContent = 'As senhas conferem.';
+            aviso.classList.add('text-success');
+        } else {
+            confirmar.classList.add('is-invalid');
+            aviso.textContent = 'As senhas não são iguais.';
+            aviso.classList.add('text-danger');
+        }
+    }
+
+    senha.addEventListener('input', conferir);
+    confirmar.addEventListener('input', conferir);
+})();
