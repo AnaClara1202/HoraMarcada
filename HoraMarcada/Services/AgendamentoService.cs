@@ -21,12 +21,13 @@ namespace HoraMarcada.Services
 
         /// <summary>
         /// Valida todas as regras de criação/edição:
-        /// - Regra 1: Conflito de horário (ignora cancelados e o próprio ID na edição)
+        /// - Regra 1: Conflito de horário para o mesmo profissional (ignora cancelados e o próprio ID na edição)
         /// - Regra 2: Data no passado
         /// - Regra 3: Horário de funcionamento (todos os intervalos do dia) e bloqueios
         /// - Regra 5: Status inicial (Pendente)
         /// - Regra 6: Cálculo automático de DataHoraFim
         /// - Validação de vínculo entre Serviço (ativo) e Estabelecimento
+        /// - Valores e taxas derivados sempre do Serviço no banco
         /// </summary>
         public async Task<(bool Sucesso, string? Erro)> ValidarEPrepararAsync(Agendamento agendamento)
         {
@@ -59,11 +60,12 @@ namespace HoraMarcada.Services
             if (servico.EstabelecimentoId != estabelecimentoId)
                 return (false, "O serviço selecionado não pertence ao estabelecimento escolhido.");
 
-            // Preenche os snapshots automaticamente a partir das FKs selecionadas
+            // Preenche os snapshots e valores financeiros sempre a partir das entidades no banco
             agendamento.Local = estabelecimento.Nome;
             agendamento.TipoServico = servico.Nome;
-            if (agendamento.ValorServico <= 0)
-                agendamento.ValorServico = servico.Valor;
+            agendamento.ValorServico = servico.Valor;
+            agendamento.TaxaReservaPercentual = servico.TaxaReservaPercentual;
+            agendamento.TaxaCancelamento = servico.TaxaCancelamento;
 
             // Regra 6: Calcula DataHoraFim usando a duração do serviço
             agendamento.DataHoraFim = agendamento.DataHora.AddMinutes(servico.DuracaoMinutos);
