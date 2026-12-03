@@ -15,7 +15,6 @@ namespace HoraMarcada.Controllers
     {
         private readonly AppDbContext _context;
         private readonly AgendamentoService _agendamentoService;
-
         private readonly HorarioBrasil _horario;
 
         public AgendamentoController(AppDbContext context, AgendamentoService agendamentoService, HorarioBrasil horario)
@@ -171,7 +170,9 @@ namespace HoraMarcada.Controllers
         // POST: Agendamento/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Agendamento agendamento)
+        public async Task<IActionResult> Create(
+            [Bind("NomeCliente,DataHora,Profissional,FiliadoId,EstabelecimentoId,ServicoId")]
+            Agendamento agendamento)
         {
             if (!EhAdmin())
             {
@@ -186,7 +187,8 @@ namespace HoraMarcada.Controllers
             ModelState.Remove(nameof(Agendamento.Local));
             ModelState.Remove(nameof(Agendamento.TipoServico));
 
-            // Regra 8: Não permite avaliar na criação
+            // Regra 5 e Regra 8: Força status inicial Pendente e impede avaliação na criação
+            agendamento.Status = StatusAgendamento.Pendente;
             agendamento.Avaliacao = null;
 
             // Valida se o dependente (FiliadoId) pertence ao titular autenticado
@@ -231,7 +233,10 @@ namespace HoraMarcada.Controllers
         // POST: Agendamento/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Agendamento agendamento)
+        public async Task<IActionResult> Edit(
+            int id,
+            [Bind("Id,NomeCliente,DataHora,Profissional,FiliadoId,EstabelecimentoId,ServicoId")]
+            Agendamento agendamento)
         {
             if (id != agendamento.Id)
                 return NotFound();
@@ -248,24 +253,28 @@ namespace HoraMarcada.Controllers
                 var pessoaId = ObterPessoaIdLogada();
                 if (pessoaId == null || existente.PessoaId != pessoaId.Value)
                     return Forbid();
-
-                // Impede alteração de titularidade via over-posting
-                agendamento.PessoaId = existente.PessoaId;
             }
+
+            // Impede alteração de titularidade via over-posting
+            agendamento.PessoaId = existente.PessoaId;
 
             // Local e TipoServico são mantidos/preenchidos automaticamente pelo serviço
             ModelState.Remove(nameof(Agendamento.Local));
             ModelState.Remove(nameof(Agendamento.TipoServico));
 
+            // Bloqueia edição/reativação de agendamentos cancelados
+            if (existente.Status == StatusAgendamento.Cancelado)
+            {
+                ModelState.AddModelError(string.Empty,
+                    "Agendamentos cancelados não podem ser editados ou reativados.");
+            }
+
+            // Preserva Status e Avaliacao originais (cliente não altera Status nem avalia via Edit)
+            agendamento.Status = existente.Status;
+            agendamento.Avaliacao = existente.Avaliacao;
+
             // Valida se o dependente (FiliadoId) pertence ao titular
             await ValidarFiliadoDoTitularAsync(agendamento);
-
-            // Regra 8: Só permite avaliar se o status for Concluido
-            if (agendamento.Avaliacao.HasValue && agendamento.Status != StatusAgendamento.Concluido)
-            {
-                ModelState.AddModelError(nameof(agendamento.Avaliacao),
-                    "Só é possível avaliar agendamentos com status Concluído.");
-            }
 
             if (!ModelState.IsValid)
             {
@@ -273,22 +282,7 @@ namespace HoraMarcada.Controllers
                 return View(agendamento);
             }
 
-            // Se o usuário mudou o status para Cancelado pela tela de edição, aplica a Regra 7
-            if (agendamento.Status == StatusAgendamento.Cancelado && existente.Status != StatusAgendamento.Cancelado)
-            {
-                var (cancelado, erroCancelamento) = await _agendamentoService.CancelarAsync(id);
-                if (!cancelado)
-                {
-                    ModelState.AddModelError(string.Empty, erroCancelamento!);
-                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
-                    return View(agendamento);
-                }
-
-                TempData["Sucesso"] = "Agendamento cancelado com sucesso.";
-                return RedirectToAction(nameof(Index));
-            }
-
-            // Revalida regras de horário se data, estabelecimento ou serviço foram alterados
+            // Revalida regras de horário se data, estabelecimento, serviço ou profissional foram alterados
             var alterouHorarioOuServico =
                 agendamento.DataHora != existente.DataHora ||
                 agendamento.EstabelecimentoId != existente.EstabelecimentoId ||
@@ -297,9 +291,23 @@ namespace HoraMarcada.Controllers
 
             if (!alterouHorarioOuServico)
             {
+                var servicoAtual = await _context.Servicos
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(s => s.Id == agendamento.ServicoId);
+
+                if (servicoAtual == null)
+                {
+                    ModelState.AddModelError(string.Empty, "Serviço inválido.");
+                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
+                    return View(agendamento);
+                }
+
                 agendamento.DataHoraFim = existente.DataHoraFim;
                 agendamento.Local = existente.Local;
-                agendamento.TipoServico = existente.TipoServico;
+                agendamento.TipoServico = servicoAtual.Nome;
+                agendamento.ValorServico = servicoAtual.Valor;
+                agendamento.TaxaReservaPercentual = servicoAtual.TaxaReservaPercentual;
+                agendamento.TaxaCancelamento = servicoAtual.TaxaCancelamento;
             }
 
             // Valida de novo só se mudou horário, serviço, local ou profissional (com trava contra dupla reserva)

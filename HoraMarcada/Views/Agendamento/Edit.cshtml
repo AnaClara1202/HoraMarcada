@@ -158,7 +158,6 @@
         <div class="agendamento-body">
             <form asp-action="Edit" method="post">
                 <input type="hidden" asp-for="Id" />
-                <input type="hidden" asp-for="PessoaId" />
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
 
                 <!-- Seção 1: Cliente, Dependente e Data/Hora -->
@@ -221,30 +220,30 @@
                 <div class="section-title">Valores e Taxas</div>
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
-                        <label asp-for="ValorServico" class="form-label">Valor do Serviço</label>
+                        <label class="form-label">Valor do Serviço</label>
                         <div class="input-group">
                             <span class="input-group-text">R$</span>
-                            <input asp-for="ValorServico" id="valorServicoInput" type="number" step="0.01" class="form-control" />
+                            <input type="text" class="form-control" value="@Model.ValorServico.ToString("N2")" readonly />
                         </div>
-                        <span asp-validation-for="ValorServico" class="text-danger small"></span>
                     </div>
 
                     <div class="col-md-4">
-                        <label asp-for="TaxaReservaPercentual" class="form-label">Taxa de Reserva</label>
+                        <label class="form-label">Taxa de Reserva</label>
                         <div class="input-group">
                             <span class="input-group-text">%</span>
-                            <input asp-for="TaxaReservaPercentual" type="number" step="0.01" class="form-control" />
+                            <input type="text" class="form-control" value="@Model.TaxaReservaPercentual.ToString("N2")" readonly />
                         </div>
-                        <span asp-validation-for="TaxaReservaPercentual" class="text-danger small"></span>
                     </div>
 
                     <div class="col-md-4">
-                        <label asp-for="TaxaCancelamento" class="form-label">Taxa de Cancelamento</label>
+                        <label class="form-label">Taxa de Cancelamento</label>
                         <div class="input-group">
                             <span class="input-group-text">R$</span>
-                            <input asp-for="TaxaCancelamento" type="number" step="0.01" class="form-control" />
+                            <input type="text" class="form-control" value="@Model.TaxaCancelamento.ToString("N2")" readonly />
                         </div>
-                        <span asp-validation-for="TaxaCancelamento" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-text">Os valores e taxas são calculados automaticamente pelo servidor conforme o serviço selecionado.</div>
                     </div>
                 </div>
 
@@ -252,29 +251,20 @@
                 <div class="section-title">Status e Avaliação</div>
                 <div class="row g-3 align-items-start">
                     <div class="col-md-6">
-                        <label asp-for="Status" class="form-label">Status</label>
-                        <select asp-for="Status"
-                                id="statusSelect"
-                                asp-items="Html.GetEnumSelectList<StatusAgendamento>()"
-                                class="form-select"></select>
-                        <span asp-validation-for="Status" class="text-danger small"></span>
+                        <label class="form-label">Status Atual</label>
+                        <input type="text" class="form-control" value="@Model.Status.Nome()" readonly />
+                        @if (Model.Status == StatusAgendamento.Cancelado)
+                        {
+                            <div class="text-danger small mt-1">Agendamentos cancelados não podem ser editados ou reativados.</div>
+                        }
                     </div>
 
                     <div class="col-md-6">
-                        <label asp-for="Avaliacao" class="form-label">Avaliação (opcional)</label>
-                        <select asp-for="Avaliacao"
-                                id="avaliacaoSelect"
-                                class="form-select"
-                                disabled="@(Model.Status != StatusAgendamento.Concluido)">
-                            <option value="">Sem avaliação</option>
-                            <option value="1">1 - Muito ruim</option>
-                            <option value="2">2 - Ruim</option>
-                            <option value="3">3 - Regular</option>
-                            <option value="4">4 - Bom</option>
-                            <option value="5">5 - Excelente</option>
-                        </select>
-                        <div class="form-text">Disponível apenas quando o status for Concluído.</div>
-                        <span asp-validation-for="Avaliacao" class="text-danger small"></span>
+                        <label class="form-label">Avaliação</label>
+                        <input type="text"
+                               class="form-control"
+                               value="@(Model.Avaliacao.HasValue ? $"{Model.Avaliacao}/5" : "Disponível na tela de detalhes após conclusão")"
+                               readonly />
                     </div>
                 </div>
 
@@ -293,26 +283,11 @@
     }
     <script>
         (function () {
-            const statusSelect = document.getElementById('statusSelect');
-            const avaliacaoSelect = document.getElementById('avaliacaoSelect');
             const estSelect = document.getElementById('estabelecimentoSelect');
             const srvSelect = document.getElementById('servicoSelect');
-            const valorInput = document.getElementById('valorServicoInput');
-            const STATUS_CONCLUIDO = '@((int)StatusAgendamento.Concluido)';
-
-            let mapaValoresServicos = {};
-
-            function atualizarAvaliacao() {
-                const concluido = statusSelect.value === STATUS_CONCLUIDO;
-                avaliacaoSelect.disabled = !concluido;
-                if (!concluido) {
-                    avaliacaoSelect.value = '';
-                }
-            }
 
             async function carregarServicosPorEstabelecimento() {
                 const estId = estSelect.value;
-                mapaValoresServicos = {};
 
                 if (!estId) {
                     srvSelect.innerHTML = '<option value="">Selecione primeiro o estabelecimento...</option>';
@@ -333,7 +308,6 @@
 
                     srvSelect.innerHTML = '<option value="">Selecione um serviço...</option>';
                     servicos.forEach(s => {
-                        mapaValoresServicos[String(s.id)] = s.valor;
                         const opt = document.createElement('option');
                         opt.value = s.id;
                         opt.textContent = s.descricao;
@@ -344,14 +318,7 @@
                 }
             }
 
-            statusSelect.addEventListener('change', atualizarAvaliacao);
             estSelect.addEventListener('change', carregarServicosPorEstabelecimento);
-            srvSelect.addEventListener('change', () => {
-                const srvId = srvSelect.value;
-                if (srvId && mapaValoresServicos[srvId] !== undefined && valorInput) {
-                    valorInput.value = Number(mapaValoresServicos[srvId]).toFixed(2);
-                }
-            });
         })();
     </script>
 }
