@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using HoraMarcada.Data;
+using HoraMarcada.Helpers;
 using HoraMarcada.Models;
 using HoraMarcada.Services;
 
@@ -31,6 +32,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
     });
+
+// Relógio no fuso de São Paulo (o servidor pode estar em UTC)
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<HorarioBrasil>();
+
+// Guarda as tentativas de login erradas (bloqueio temporário)
+builder.Services.AddMemoryCache();
 
 builder.Services.AddScoped<AgendamentoService>();
 

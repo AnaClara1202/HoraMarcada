@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using HoraMarcada.Data;
+using HoraMarcada.Helpers;
 using HoraMarcada.Models;
 using HoraMarcada.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -14,9 +15,11 @@ namespace HoraMarcada.Controllers
     {
         private readonly AppDbContext _context;
         private readonly AgendamentoService _agendamentoService;
+        private readonly HorarioBrasil _horario;
 
-        public AgendamentoController(AppDbContext context, AgendamentoService agendamentoService)
+        public AgendamentoController(AppDbContext context, AgendamentoService agendamentoService, HorarioBrasil horario)
         {
+            _horario = horario;
             _context = context;
             _agendamentoService = agendamentoService;
         }
@@ -94,7 +97,7 @@ namespace HoraMarcada.Controllers
 
             return View(new Agendamento
             {
-                DataHora = DateTime.Now.AddHours(1),
+                DataHora = _horario.Agora.AddHours(1),
                 Status = StatusAgendamento.Pendente
             });
         }
@@ -122,17 +125,14 @@ namespace HoraMarcada.Controllers
                 return View(agendamento);
             }
 
-            // Regras 1, 2, 3, 5 e 6
-            var (sucesso, erro) = await _agendamentoService.ValidarEPrepararAsync(agendamento);
+            // Regras 1, 2, 3, 5 e 6 — valida e grava de uma vez (com trava contra dupla reserva)
+            var (sucesso, erro) = await _agendamentoService.SalvarAsync(agendamento);
             if (!sucesso)
             {
                 ModelState.AddModelError(string.Empty, erro!);
                 await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
                 return View(agendamento);
             }
-
-            _context.Add(agendamento);
-            await _context.SaveChangesAsync();
 
             TempData["Sucesso"] = "Agendamento criado com sucesso.";
             return RedirectToAction(nameof(Index));
@@ -212,25 +212,20 @@ namespace HoraMarcada.Controllers
             var alterouHorarioOuServico =
                 agendamento.DataHora != existente.DataHora ||
                 agendamento.EstabelecimentoId != existente.EstabelecimentoId ||
-                agendamento.ServicoId != existente.ServicoId;
+                agendamento.ServicoId != existente.ServicoId ||
+                (agendamento.Profissional ?? string.Empty).Trim() != existente.Profissional;
 
-            if (alterouHorarioOuServico)
-            {
-                var (sucesso, erro) = await _agendamentoService.ValidarEPrepararAsync(agendamento);
-                if (!sucesso)
-                {
-                    ModelState.AddModelError(string.Empty, erro!);
-                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
-                    return View(agendamento);
-                }
-            }
-            else
-            {
+            if (!alterouHorarioOuServico)
                 agendamento.DataHoraFim = existente.DataHoraFim;
-            }
 
-            _context.Update(agendamento);
-            await _context.SaveChangesAsync();
+            // Valida de novo só se mudou horário, serviço, local ou profissional
+            var (sucesso, erro) = await _agendamentoService.SalvarAsync(agendamento, validar: alterouHorarioOuServico);
+            if (!sucesso)
+            {
+                ModelState.AddModelError(string.Empty, erro!);
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId);
+                return View(agendamento);
+            }
 
             TempData["Sucesso"] = "Agendamento atualizado com sucesso.";
             return RedirectToAction(nameof(Index));
@@ -286,9 +281,9 @@ namespace HoraMarcada.Controllers
 
         // GET: Agendamento/HorariosLivres?estabelecimentoId=1&servicoId=1&data=2026-12-05 (Regra 4)
         [HttpGet]
-        public async Task<IActionResult> HorariosLivres(int estabelecimentoId, int servicoId, DateTime data)
+        public async Task<IActionResult> HorariosLivres(int estabelecimentoId, int servicoId, DateTime data, string? profissional = null)
         {
-            var slots = await _agendamentoService.ObterHorariosLivresAsync(estabelecimentoId, servicoId, data);
+            var slots = await _agendamentoService.ObterHorariosLivresAsync(estabelecimentoId, servicoId, data, profissional);
 
             var resultado = slots.Select(s => new
             {

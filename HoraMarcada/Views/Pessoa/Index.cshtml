@@ -1,4 +1,4 @@
-﻿@model HoraMarcada.Models.Pessoa
+@model HoraMarcada.Models.Pessoa
 @using HoraMarcada.Models
 
 @{
@@ -6,7 +6,7 @@
     var dependentes = ViewBag.Dependentes as List<Filiado> ?? new List<Filiado>();
     var novoDependente = ViewBag.NovoDependente as Filiado ?? new Filiado
     {
-        DataNascimento = DateTime.Today.AddYears(-10)
+        DataNascimento = HoraMarcada.Helpers.HorarioBrasil.Padrao.Hoje.AddYears(-10)
     };
     var nomeResponsavelAtual = $"{Model.Nome} {Model.Sobrenome}".Trim();
 }

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.EntityFrameworkCore;
 using HoraMarcada.Data;
 using HoraMarcada.Helpers;
@@ -17,11 +18,17 @@ namespace HoraMarcada.Controllers
     {
         private readonly AppDbContext _context;
         private readonly IPasswordHasher<Usuario> _passwordHasher;
+        private readonly IMemoryCache _cache;
 
-        public ContaController(AppDbContext context, IPasswordHasher<Usuario> passwordHasher)
+        // Bloqueio por tentativas: 5 senhas erradas seguidas bloqueiam o e-mail por 15 minutos
+        private const int MaxTentativasLogin = 5;
+        private static readonly TimeSpan TempoBloqueioLogin = TimeSpan.FromMinutes(15);
+
+        public ContaController(AppDbContext context, IPasswordHasher<Usuario> passwordHasher, IMemoryCache cache)
         {
             _context = context;
             _passwordHasher = passwordHasher;
+            _cache = cache;
         }
 
         [HttpGet]
@@ -43,24 +50,39 @@ namespace HoraMarcada.Controllers
                 return View(model);
 
             var emailNormalizado = model.Email.Trim().ToLowerInvariant();
+            var chaveTentativas = $"login-tentativas:{emailNormalizado}";
+
+            // Bloqueio por excesso de tentativas erradas
+            if (_cache.TryGetValue(chaveTentativas, out int tentativas) && tentativas >= MaxTentativasLogin)
+            {
+                ModelState.AddModelError(string.Empty,
+                    $"Muitas tentativas de login. Aguarde {TempoBloqueioLogin.TotalMinutes:0} minutos e tente de novo.");
+                return View(model);
+            }
 
             var usuario = await _context.Usuarios
                 .Include(u => u.Pessoa)
                 .Include(u => u.Empresa)
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == emailNormalizado);
 
-            if (usuario == null)
+            var senhaCorreta = usuario != null &&
+                _passwordHasher.VerifyHashedPassword(usuario, usuario.Senha, model.Senha) != PasswordVerificationResult.Failed;
+
+            if (usuario == null || !senhaCorreta)
             {
+                _cache.Set(chaveTentativas, tentativas + 1, TempoBloqueioLogin);
                 ModelState.AddModelError(string.Empty, "E-mail ou senha inválidos.");
                 return View(model);
             }
 
-            var resultado = _passwordHasher.VerifyHashedPassword(usuario, usuario.Senha, model.Senha);
-            if (resultado == PasswordVerificationResult.Failed)
+            // Conta desativada ou bloqueada não entra
+            if (!string.Equals(usuario.Status, "Ativo", StringComparison.OrdinalIgnoreCase))
             {
-                ModelState.AddModelError(string.Empty, "E-mail ou senha inválidos.");
+                ModelState.AddModelError(string.Empty, "Esta conta está inativa. Fale com o suporte.");
                 return View(model);
             }
+
+            _cache.Remove(chaveTentativas);
 
             await EntrarNoSistemaAsync(usuario, model.LembrarMe);
 
@@ -103,7 +125,7 @@ namespace HoraMarcada.Controllers
             var usuario = new Usuario
             {
                 Email = emailNormalizado,
-                DataCriacao = DateTime.Now,
+                DataCriacao = HoraMarcada.Helpers.HorarioBrasil.Padrao.Agora,
                 Status = "Ativo",
                 Tipo = TipoUsuario.Cliente
             };
@@ -119,7 +141,17 @@ namespace HoraMarcada.Controllers
             };
 
             _context.Pessoas.Add(pessoa);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Duas pessoas cadastrando o mesmo e-mail ou CPF ao mesmo tempo:
+                // o índice único do banco barra a segunda
+                ModelState.AddModelError(string.Empty, "Este e-mail ou CPF acabou de ser cadastrado. Confira os dados ou faça login.");
+                return View(model);
+            }
 
             usuario.Pessoa = pessoa;
             await EntrarNoSistemaAsync(usuario, false);
@@ -142,10 +174,11 @@ namespace HoraMarcada.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
-            var email = model.Email.Trim();
-            var cnpj = model.CNPJ.Trim();
+            var email = model.Email.Trim().ToLowerInvariant();
+            // CNPJ sempre só com letras maiúsculas e números, para o índice único funcionar
+            var cnpj = Documento.NormalizarCnpj(model.CNPJ);
 
-            if (await _context.Usuarios.AnyAsync(u => u.Email == email))
+            if (await _context.Usuarios.AnyAsync(u => u.Email.ToLower() == email))
                 ModelState.AddModelError(nameof(model.Email), "Este e-mail já está cadastrado.");
 
             if (await _context.Empresas.AnyAsync(e => e.CNPJ == cnpj))
@@ -170,7 +203,7 @@ namespace HoraMarcada.Controllers
                 var usuario = new Usuario
                 {
                     Email = email,
-                    DataCriacao = DateTime.Now,
+                    DataCriacao = HoraMarcada.Helpers.HorarioBrasil.Padrao.Agora,
                     Status = "Ativo",
                     Tipo = TipoUsuario.Empresa
                 };
@@ -246,11 +279,9 @@ namespace HoraMarcada.Controllers
                 new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
                 new Claim(ClaimTypes.Name, nomeExibicao),
                 new Claim(ClaimTypes.Email, usuario.Email),
+                // Papel do usuário: faz o [Authorize(Roles = ...)] e o User.IsInRole funcionarem
                 new Claim(ClaimTypes.Role, usuario.Tipo.ToString())
             };
-
-            // Papel do usuário: faz o [Authorize(Roles = ...)] e o User.IsInRole funcionarem
-            claims.Add(new Claim(ClaimTypes.Role, usuario.Tipo.ToString()));
 
             if (usuario.Pessoa != null)
             {

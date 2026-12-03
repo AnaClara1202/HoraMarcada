@@ -105,6 +105,17 @@ namespace HoraMarcada.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            // Com agendamentos (direto ou nos serviços dele), o banco recusa a exclusão
+            var possuiAgendamentos = await _context.Agendamentos.AnyAsync(a =>
+                a.EstabelecimentoId == estabelecimento.Id ||
+                (a.Servico != null && a.Servico.EstabelecimentoId == estabelecimento.Id));
+
+            if (possuiAgendamentos)
+            {
+                TempData["Erro"] = "Este estabelecimento já tem agendamentos e não pode ser excluído. Desative-o (desmarque \"Ativo\") para ele não aparecer mais para os clientes.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var endereco = estabelecimento.Endereco;
             _context.Estabelecimentos.Remove(estabelecimento);
             if (endereco != null) _context.Enderecos.Remove(endereco);

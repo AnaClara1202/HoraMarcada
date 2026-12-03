@@ -26,7 +26,7 @@ public class Usuario
     public string Senha { get; set; } = string.Empty;
 
     [Display(Name = "Data de criação")]
-    public DateTime DataCriacao { get; set; } = DateTime.Now;
+    public DateTime DataCriacao { get; set; } = HoraMarcada.Helpers.HorarioBrasil.Padrao.Agora;
 
     [Required]
     [MaxLength(30)]

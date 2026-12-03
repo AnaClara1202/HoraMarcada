@@ -26,7 +26,7 @@ namespace HoraMarcada.Controllers
             if (empresa == null) return Forbid();
 
             visao = visao == "semana" ? "semana" : "dia";
-            var referencia = (data ?? DateTime.Today).Date;
+            var referencia = (data ?? HoraMarcada.Helpers.HorarioBrasil.Padrao.Hoje).Date;
 
             DateTime inicio;
             DateTime fim;
@@ -70,7 +70,7 @@ namespace HoraMarcada.Controllers
                     .CountAsync(a => a.Servico != null
                                   && a.Servico.Estabelecimento!.EmpresaId == EmpresaId
                                   && a.Status == StatusAgendamento.Pendente
-                                  && a.DataHora >= DateTime.Today)
+                                  && a.DataHora >= HoraMarcada.Helpers.HorarioBrasil.Padrao.Hoje)
             };
 
             return View(model);

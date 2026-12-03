@@ -1,4 +1,5 @@
-﻿using HoraMarcada.Data;
+using HoraMarcada.Data;
+using HoraMarcada.Helpers;
 using HoraMarcada.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,10 +9,12 @@ namespace HoraMarcada.Services
     {
         private readonly AppDbContext _context;
         private readonly int _antecedenciaMinimaHoras;
+        private readonly HorarioBrasil _horario;
 
-        public AgendamentoService(AppDbContext context, IConfiguration configuration)
+        public AgendamentoService(AppDbContext context, IConfiguration configuration, HorarioBrasil? horario = null)
         {
             _context = context;
+            _horario = horario ?? HorarioBrasil.Padrao;
             _antecedenciaMinimaHoras = configuration.GetValue<int>(
                 "Agendamento:AntecedenciaMinimaCancelamentoHoras", 2);
         }
@@ -27,7 +30,7 @@ namespace HoraMarcada.Services
         public async Task<(bool Sucesso, string? Erro)> ValidarEPrepararAsync(Agendamento agendamento)
         {
             // Regra 2: Bloqueia agendamento no passado
-            if (agendamento.DataHora <= DateTime.Now)
+            if (agendamento.DataHora <= _horario.Agora)
                 return (false, "Não é possível agendar em uma data ou horário no passado.");
 
             // Valida se estabelecimento e serviço foram informados
@@ -82,16 +85,22 @@ namespace HoraMarcada.Services
             if (existeBloqueio)
                 return (false, "O estabelecimento possui um bloqueio neste período.");
 
-            // Regra 1: Verifica conflito de horário no mesmo estabelecimento (ignorando Cancelados)
+            // Regra 1: Verifica conflito de horário com o MESMO profissional no mesmo
+            // estabelecimento (ignorando Cancelados). Profissionais diferentes podem
+            // atender no mesmo horário.
+            agendamento.Profissional = (agendamento.Profissional ?? string.Empty).Trim();
+            var profissional = agendamento.Profissional;
+
             var existeConflito = await _context.Agendamentos.AnyAsync(a =>
                 a.Id != agendamento.Id &&
                 a.EstabelecimentoId == estabelecimentoId &&
+                a.Profissional == profissional &&
                 a.Status != StatusAgendamento.Cancelado &&
                 a.DataHora < agendamento.DataHoraFim &&
                 a.DataHoraFim > agendamento.DataHora);
 
             if (existeConflito)
-                return (false, "Já existe um agendamento ativo que conflita com este horário.");
+                return (false, "Este profissional já tem um agendamento ativo que conflita com este horário.");
 
             // Regra 5: Garante status inicial Pendente em novos agendamentos
             if (agendamento.Id == 0)
@@ -101,10 +110,51 @@ namespace HoraMarcada.Services
         }
 
         /// <summary>
+        /// Valida e grava o agendamento de forma atômica: trava a linha do estabelecimento
+        /// (SELECT ... FOR UPDATE) até o fim da transação, para que duas pessoas
+        /// não consigam reservar o mesmo horário ao mesmo tempo.
+        /// Use no lugar de chamar ValidarEPrepararAsync + SaveChanges separados.
+        /// </summary>
+        public async Task<(bool Sucesso, string? Erro)> SalvarAsync(Agendamento agendamento, bool validar = true)
+        {
+            var relacional = _context.Database.IsRelational();
+            await using var transacao = relacional
+                ? await _context.Database.BeginTransactionAsync()
+                : null;
+
+            if (relacional && agendamento.EstabelecimentoId.HasValue)
+            {
+                var estabelecimentoId = agendamento.EstabelecimentoId.Value;
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT Id FROM Estabelecimentos WHERE Id = {estabelecimentoId} FOR UPDATE");
+            }
+
+            if (validar)
+            {
+                var (sucesso, erro) = await ValidarEPrepararAsync(agendamento);
+                if (!sucesso)
+                {
+                    if (transacao != null) await transacao.RollbackAsync();
+                    return (false, erro);
+                }
+            }
+
+            if (agendamento.Id == 0)
+                _context.Agendamentos.Add(agendamento);
+            else
+                _context.Agendamentos.Update(agendamento);
+
+            await _context.SaveChangesAsync();
+            if (transacao != null) await transacao.CommitAsync();
+
+            return (true, null);
+        }
+
+        /// <summary>
         /// Regra 4: Gera os horários livres do dia no passo da duração do serviço,
         /// descontando passado, bloqueios e agendamentos ativos.
         /// </summary>
-        public async Task<List<DateTime>> ObterHorariosLivresAsync(int estabelecimentoId, int servicoId, DateTime data)
+        public async Task<List<DateTime>> ObterHorariosLivresAsync(int estabelecimentoId, int servicoId, DateTime data, string? profissional = null)
         {
             var horariosLivres = new List<DateTime>();
             var dia = data.Date;
@@ -129,15 +179,23 @@ namespace HoraMarcada.Services
                          && b.DataHoraFim > inicioDia)
                 .ToListAsync();
 
-            var agendamentosAtivos = await _context.Agendamentos
+            var consultaAgendamentos = _context.Agendamentos
                 .Where(a => a.EstabelecimentoId == estabelecimentoId
                          && a.Status != StatusAgendamento.Cancelado
                          && a.DataHora < fimDia
-                         && a.DataHoraFim > inicioDia)
-                .ToListAsync();
+                         && a.DataHoraFim > inicioDia);
+
+            // Com profissional informado, só os horários dele contam como ocupados
+            if (!string.IsNullOrWhiteSpace(profissional))
+            {
+                var nome = profissional.Trim();
+                consultaAgendamentos = consultaAgendamentos.Where(a => a.Profissional == nome);
+            }
+
+            var agendamentosAtivos = await consultaAgendamentos.ToListAsync();
 
             var passo = TimeSpan.FromMinutes(servico.DuracaoMinutos);
-            var agora = DateTime.Now;
+            var agora = _horario.Agora;
 
             for (var slotInicio = inicioDia; slotInicio.Add(passo) <= fimDia; slotInicio = slotInicio.Add(passo))
             {
@@ -180,7 +238,7 @@ namespace HoraMarcada.Services
                 return (false, "Não é possível cancelar um agendamento marcado como falta.");
 
             var limiteCancelamento = agendamento.DataHora.AddHours(-_antecedenciaMinimaHoras);
-            if (DateTime.Now > limiteCancelamento)
+            if (_horario.Agora > limiteCancelamento)
                 return (false, $"Cancelamentos devem ser feitos com pelo menos {_antecedenciaMinimaHoras} hora(s) de antecedência.");
 
             agendamento.Status = StatusAgendamento.Cancelado;

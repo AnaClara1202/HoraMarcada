@@ -1,4 +1,4 @@
-﻿@model IEnumerable<HoraMarcada.Models.Filiado>
+@model IEnumerable<HoraMarcada.Models.Filiado>
 
 @{
     ViewData["Title"] = "Dependentes (Filiados)";
@@ -103,6 +103,11 @@
         </div>
 
         <div class="hm-body">
+            @if (TempData["Erro"] is string erro)
+            {
+                <div class="alert alert-danger rounded-3">@erro</div>
+            }
+
             @if (!Model.Any())
             {
                 <div class="text-center py-4 text-muted">
