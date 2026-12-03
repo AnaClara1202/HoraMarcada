@@ -23,9 +23,10 @@ namespace HoraMarcada.Services
         /// Valida todas as regras de criação/edição:
         /// - Regra 1: Conflito de horário (ignora cancelados e o próprio ID na edição)
         /// - Regra 2: Data no passado
-        /// - Regra 3: Horário de funcionamento e bloqueios
+        /// - Regra 3: Horário de funcionamento (todos os intervalos do dia) e bloqueios
         /// - Regra 5: Status inicial (Pendente)
         /// - Regra 6: Cálculo automático de DataHoraFim
+        /// - Validação de vínculo entre Serviço (ativo) e Estabelecimento
         /// </summary>
         public async Task<(bool Sucesso, string? Erro)> ValidarEPrepararAsync(Agendamento agendamento)
         {
@@ -47,10 +48,16 @@ namespace HoraMarcada.Services
             if (estabelecimento == null)
                 return (false, "Estabelecimento inválido.");
 
-            // Regra 6: Calcula DataHoraFim usando a duração do serviço
+            // Valida serviço existente, com duração válida, ativo e vinculado ao estabelecimento escolhido
             var servico = await _context.Servicos.FindAsync(servicoId);
             if (servico == null || servico.DuracaoMinutos <= 0)
                 return (false, "Serviço inválido ou sem duração configurada.");
+
+            if (!servico.Ativo)
+                return (false, "O serviço selecionado está inativo.");
+
+            if (servico.EstabelecimentoId != estabelecimentoId)
+                return (false, "O serviço selecionado não pertence ao estabelecimento escolhido.");
 
             // Preenche os snapshots automaticamente a partir das FKs selecionadas
             agendamento.Local = estabelecimento.Nome;
@@ -58,22 +65,29 @@ namespace HoraMarcada.Services
             if (agendamento.ValorServico <= 0)
                 agendamento.ValorServico = servico.Valor;
 
+            // Regra 6: Calcula DataHoraFim usando a duração do serviço
             agendamento.DataHoraFim = agendamento.DataHora.AddMinutes(servico.DuracaoMinutos);
-
-            // Regra 3a: Verifica se está dentro do HorarioFuncionamento
-            var diaSemana = agendamento.DataHora.DayOfWeek;
-            var horaInicio = agendamento.DataHora.TimeOfDay;
-            var horaFim = agendamento.DataHoraFim.TimeOfDay;
 
             // Garante que o atendimento não vire a madrugada para o dia seguinte
             if (agendamento.DataHoraFim.Date != agendamento.DataHora.Date)
                 return (false, "O atendimento ultrapassa o limite do dia de funcionamento.");
 
-            var funcionamento = await _context.HorariosFuncionamento
-                .FirstOrDefaultAsync(h => h.EstabelecimentoId == estabelecimentoId
-                                       && h.DiaSemana == diaSemana);
+            // Regra 3a: Carrega TODOS os intervalos de funcionamento do dia (ex.: manhã e tarde)
+            var diaSemana = agendamento.DataHora.DayOfWeek;
+            var horaInicio = agendamento.DataHora.TimeOfDay;
+            var horaFim = agendamento.DataHoraFim.TimeOfDay;
 
-            if (funcionamento == null || horaInicio < funcionamento.HoraAbertura || horaFim > funcionamento.HoraFechamento)
+            var intervalos = await _context.HorariosFuncionamento
+                .AsNoTracking()
+                .Where(h => h.EstabelecimentoId == estabelecimentoId
+                         && h.DiaSemana == diaSemana)
+                .OrderBy(h => h.HoraAbertura)
+                .ToListAsync();
+
+            var dentroDeAlgumIntervalo = intervalos.Any(h =>
+                horaInicio >= h.HoraAbertura && horaFim <= h.HoraFechamento);
+
+            if (!dentroDeAlgumIntervalo)
                 return (false, "O horário escolhido está fora do horário de funcionamento do estabelecimento.");
 
             // Regra 3b: Verifica se há Bloqueio no período
@@ -151,7 +165,7 @@ namespace HoraMarcada.Services
         }
 
         /// <summary>
-        /// Regra 4: Gera os horários livres do dia no passo da duração do serviço,
+        /// Regra 4: Gera os horários livres de todos os intervalos do dia no passo da duração do serviço,
         /// descontando passado, bloqueios e agendamentos ativos.
         /// </summary>
         public async Task<List<DateTime>> ObterHorariosLivresAsync(int estabelecimentoId, int servicoId, DateTime data, string? profissional = null)
@@ -159,31 +173,41 @@ namespace HoraMarcada.Services
             var horariosLivres = new List<DateTime>();
             var dia = data.Date;
 
-            var servico = await _context.Servicos.FindAsync(servicoId);
-            if (servico == null || servico.DuracaoMinutos <= 0)
+            // Valida serviço ativo, com duração válida e pertencente ao estabelecimento informado
+            var servico = await _context.Servicos
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.Id == servicoId);
+
+            if (servico == null || !servico.Ativo || servico.DuracaoMinutos <= 0 || servico.EstabelecimentoId != estabelecimentoId)
                 return horariosLivres;
 
-            var funcionamento = await _context.HorariosFuncionamento
-                .FirstOrDefaultAsync(h => h.EstabelecimentoId == estabelecimentoId
-                                       && h.DiaSemana == dia.DayOfWeek);
+            // Carrega todos os intervalos de funcionamento configurados para o dia da semana
+            var intervalos = await _context.HorariosFuncionamento
+                .AsNoTracking()
+                .Where(h => h.EstabelecimentoId == estabelecimentoId
+                         && h.DiaSemana == dia.DayOfWeek)
+                .OrderBy(h => h.HoraAbertura)
+                .ToListAsync();
 
-            if (funcionamento == null)
+            if (!intervalos.Any())
                 return horariosLivres;
 
-            var inicioDia = dia.Add(funcionamento.HoraAbertura);
-            var fimDia = dia.Add(funcionamento.HoraFechamento);
+            var inicioGeral = dia.Add(intervalos.First().HoraAbertura);
+            var fimGeral = dia.Add(intervalos.Max(i => i.HoraFechamento));
 
             var bloqueios = await _context.Bloqueios
+                .AsNoTracking()
                 .Where(b => b.EstabelecimentoId == estabelecimentoId
-                         && b.DataHoraInicio < fimDia
-                         && b.DataHoraFim > inicioDia)
+                         && b.DataHoraInicio < fimGeral
+                         && b.DataHoraFim > inicioGeral)
                 .ToListAsync();
 
             var consultaAgendamentos = _context.Agendamentos
+                .AsNoTracking()
                 .Where(a => a.EstabelecimentoId == estabelecimentoId
                          && a.Status != StatusAgendamento.Cancelado
-                         && a.DataHora < fimDia
-                         && a.DataHoraFim > inicioDia);
+                         && a.DataHora < fimGeral
+                         && a.DataHoraFim > inicioGeral);
 
             // Com profissional informado, só os horários dele contam como ocupados
             if (!string.IsNullOrWhiteSpace(profissional))
@@ -196,25 +220,34 @@ namespace HoraMarcada.Services
 
             var passo = TimeSpan.FromMinutes(servico.DuracaoMinutos);
             var agora = _horario.Agora;
+            var slotsAdicionados = new HashSet<DateTime>();
 
-            for (var slotInicio = inicioDia; slotInicio.Add(passo) <= fimDia; slotInicio = slotInicio.Add(passo))
+            foreach (var intervalo in intervalos)
             {
-                var slotFim = slotInicio.Add(passo);
+                var inicioIntervalo = dia.Add(intervalo.HoraAbertura);
+                var fimIntervalo = dia.Add(intervalo.HoraFechamento);
 
-                if (slotInicio <= agora)
-                    continue;
+                for (var slotInicio = inicioIntervalo; slotInicio.Add(passo) <= fimIntervalo; slotInicio = slotInicio.Add(passo))
+                {
+                    var slotFim = slotInicio.Add(passo);
 
-                var temBloqueio = bloqueios.Any(b => b.DataHoraInicio < slotFim && b.DataHoraFim > slotInicio);
-                if (temBloqueio)
-                    continue;
+                    if (slotInicio <= agora)
+                        continue;
 
-                var temConflito = agendamentosAtivos.Any(a => a.DataHora < slotFim && a.DataHoraFim > slotInicio);
-                if (temConflito)
-                    continue;
+                    var temBloqueio = bloqueios.Any(b => b.DataHoraInicio < slotFim && b.DataHoraFim > slotInicio);
+                    if (temBloqueio)
+                        continue;
 
-                horariosLivres.Add(slotInicio);
+                    var temConflito = agendamentosAtivos.Any(a => a.DataHora < slotFim && a.DataHoraFim > slotInicio);
+                    if (temConflito)
+                        continue;
+
+                    if (slotsAdicionados.Add(slotInicio))
+                        horariosLivres.Add(slotInicio);
+                }
             }
 
+            horariosLivres.Sort();
             return horariosLivres;
         }
 

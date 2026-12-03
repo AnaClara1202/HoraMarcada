@@ -3,6 +3,11 @@ using System.Text.RegularExpressions;
 
 namespace HoraMarcada.Validation
 {
+    /// <summary>
+    /// Valida os dígitos verificadores de um CPF brasileiro.
+    /// Aceita valores nulos ou vazios para permitir uso em campos opcionais (ex.: dependentes/filiados).
+    /// Para tornar o campo obrigatório, combine com o atributo [Required].
+    /// </summary>
     public class CpfValidoAttribute : ValidationAttribute
     {
         public CpfValidoAttribute()
@@ -12,34 +17,37 @@ namespace HoraMarcada.Validation
 
         public override bool IsValid(object? value)
         {
-            if (value == null) return false;
+            // Permite nulo ou vazio (campos opcionais como CPF de Filiado)
+            if (value == null || string.IsNullOrWhiteSpace(value.ToString()))
+                return true;
 
-            var cpf = Regex.Replace(value.ToString() ?? string.Empty, "[^0-9]", "");
-            if (cpf.Length != 11) return false;
+            // Remove máscara/caracteres não numéricos
+            var cpf = Regex.Replace(value.ToString()!, @"\D", "");
 
-            // Rejeita sequências repetidas (00000000000, 11111111111, etc.)
-            if (cpf.Distinct().Count() == 1) return false;
+            // Deve ter exatamente 11 dígitos e não pode ser uma sequência repetida (ex.: 11111111111)
+            if (cpf.Length != 11 || cpf.Distinct().Count() == 1)
+                return false;
 
-            int[] mult1 = { 10, 9, 8, 7, 6, 5, 4, 3, 2 };
-            int[] mult2 = { 11, 10, 9, 8, 7, 6, 5, 4, 3, 2 };
-
-            var temp = cpf[..9];
-            var soma = 0;
+            // Cálculo do primeiro dígito verificador
+            int soma1 = 0;
             for (int i = 0; i < 9; i++)
-                soma += (temp[i] - '0') * mult1[i];
+                soma1 += (cpf[i] - '0') * (10 - i);
 
-            var resto = soma % 11;
-            var digito1 = resto < 2 ? 0 : 11 - resto;
+            int resto1 = soma1 % 11;
+            int dv1 = resto1 < 2 ? 0 : 11 - resto1;
 
-            temp += digito1;
-            soma = 0;
+            if ((cpf[9] - '0') != dv1)
+                return false;
+
+            // Cálculo do segundo dígito verificador
+            int soma2 = 0;
             for (int i = 0; i < 10; i++)
-                soma += (temp[i] - '0') * mult2[i];
+                soma2 += (cpf[i] - '0') * (11 - i);
 
-            resto = soma % 11;
-            var digito2 = resto < 2 ? 0 : 11 - resto;
+            int resto2 = soma2 % 11;
+            int dv2 = resto2 < 2 ? 0 : 11 - resto2;
 
-            return cpf.EndsWith($"{digito1}{digito2}");
+            return (cpf[10] - '0') == dv2;
         }
     }
 }
