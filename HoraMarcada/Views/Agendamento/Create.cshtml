@@ -250,7 +250,8 @@
 
                     <div class="col-md-8">
                         <label class="form-label">Horários Disponíveis</label>
-                        <input asp-for="DataHora" id="dataHoraHidden" type="hidden" />
+                        @* Começa vazio: só é preenchido ao clicar num horário livre *@
+                        <input name="DataHora" id="dataHoraHidden" type="hidden" value="" />
                         <div class="slots-box">
                             <div id="slotsMensagem" class="text-muted small">
                                 Selecione o estabelecimento, o serviço e o dia para ver os horários livres.
@@ -265,8 +266,8 @@
                 <div class="section-title">Valores e Taxas</div>
                 <div class="row g-3 mb-4">
                     <div class="col-12">
-                        <div class="alert alert-light border rounded-3 small text-muted mb-0">
-                            Os valores do serviço, taxa de reserva e taxa de cancelamento são aplicados automaticamente pelo servidor conforme o serviço selecionado.
+                        <div id="resumoValores" class="alert alert-light border rounded-3 small mb-0">
+                            <span class="text-muted">Escolha um serviço para ver o valor e as taxas.</span>
                         </div>
                     </div>
                 </div>
@@ -311,8 +312,32 @@
             const slotsContainer = document.getElementById('slotsContainer');
             const slotsMensagem = document.getElementById('slotsMensagem');
 
+            const resumoValores = document.getElementById('resumoValores');
+            const antecedenciaHoras = @(ViewBag.AntecedenciaHoras ?? 2);
+            const moeda = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
             // Se o estabelecimento não tem profissionais cadastrados, o campo some e a agenda é uma só
             let temProfissionais = profSelect.options.length > 1;
+            let servicosPorId = {};
+
+            // Mostra o valor do serviço, quanto é a reserva e quando a taxa de cancelamento vale
+            function atualizarResumo() {
+                const s = servicosPorId[srvSelect.value];
+                if (!s) {
+                    resumoValores.innerHTML = '<span class="text-muted">Escolha um serviço para ver o valor e as taxas.</span>';
+                    return;
+                }
+
+                const reserva = Math.round(s.valor * s.taxaReservaPercentual) / 100;
+                const linhas = [`<strong>Valor do serviço:</strong> ${moeda(s.valor)}`];
+                linhas.push(s.taxaReservaPercentual > 0
+                    ? `<strong>Reserva:</strong> ${moeda(reserva)} (${s.taxaReservaPercentual}% do valor, paga no agendamento)`
+                    : '<strong>Reserva:</strong> sem taxa de reserva');
+                linhas.push(s.taxaCancelamento > 0
+                    ? `<strong>Cancelamento:</strong> grátis até ${antecedenciaHoras} hora(s) antes; depois disso, ou se faltar, taxa de ${moeda(s.taxaCancelamento)}`
+                    : '<strong>Cancelamento:</strong> sem taxa');
+                resumoValores.innerHTML = linhas.join('<br>');
+            }
 
             function mostrarMensagem(texto) {
                 slotsContainer.innerHTML = '';
@@ -364,7 +389,9 @@
                         fetch(`/Agendamento/ProfissionaisPorEstabelecimento?estabelecimentoId=${id}`).then(r => r.json())
                     ]);
 
+                    servicosPorId = Object.fromEntries((servicos || []).map(s => [String(s.id), s]));
                     preencher(srvSelect, servicos || [], 'Nenhum serviço ativo neste estabelecimento', 'Selecione um serviço...');
+                    atualizarResumo();
                     preencher(profSelect, profissionais || [], 'Nenhum profissional cadastrado', 'Selecione o profissional...');
 
                     temProfissionais = (profissionais || []).length > 0;
@@ -423,16 +450,21 @@
                 }
             }
 
-            // Volta do servidor com erro: ajusta o campo de profissional e recarrega os horários
+            // Estabelecimento já escolhido (link da página pública ou volta do servidor com erro):
+            // recarrega as listas mantendo o que estava selecionado
             if (estSelect.value) {
-                profBloco.style.display = temProfissionais ? '' : 'none';
-                if (profSelect.options.length > 0)
-                    profSelect.options[0].textContent = 'Selecione o profissional...';
-                carregarHorariosLivres();
+                const srvEscolhido = srvSelect.value;
+                const profEscolhido = profSelect.value;
+                carregarDoEstabelecimento().then(() => {
+                    srvSelect.value = srvEscolhido;
+                    profSelect.value = profEscolhido;
+                    atualizarResumo();
+                    carregarHorariosLivres();
+                });
             }
 
             estSelect.addEventListener('change', carregarDoEstabelecimento);
-            srvSelect.addEventListener('change', carregarHorariosLivres);
+            srvSelect.addEventListener('change', () => { atualizarResumo(); carregarHorariosLivres(); });
             profSelect.addEventListener('change', carregarHorariosLivres);
             dataInput.addEventListener('change', carregarHorariosLivres);
         })();

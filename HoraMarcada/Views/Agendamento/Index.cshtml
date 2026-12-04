@@ -1,5 +1,6 @@
 @model IEnumerable<HoraMarcada.Models.Agendamento>
 @using HoraMarcada.Models
+@inject HoraMarcada.Services.AgendamentoService AgendamentoService
 
 @{
     ViewData["Title"] = "Agendamentos";
@@ -285,7 +286,13 @@
                                     <td>@item.TipoServico</td>
                                     <td>@item.Profissional</td>
                                     <td>@item.Local</td>
-                                    <td class="fw-semibold">@item.ValorServico.ToString("C")</td>
+                                    <td class="fw-semibold">
+                                        @item.ValorServico.ToString("C")
+                                        @if (item.TaxaCancelamentoCobrada.HasValue)
+                                        {
+                                            <div class="text-danger small fw-normal">Taxa: @item.TaxaCancelamentoCobrada.Value.ToString("C")</div>
+                                        }
+                                    </td>
                                     <td>
                                         @if (item.Avaliacao.HasValue)
                                         {
@@ -303,10 +310,14 @@
                                         <a asp-action="Details" asp-route-id="@item.Id" class="btn-hm-action btn-hm-details">Detalhes</a>
                                         <a asp-action="Edit" asp-route-id="@item.Id" class="btn-hm-action btn-hm-edit">Editar</a>
 
-                                        @if (item.Status != StatusAgendamento.Cancelado && item.Status != StatusAgendamento.Concluido)
+                                        @if (item.Status != StatusAgendamento.Cancelado && item.Status != StatusAgendamento.Concluido && item.Status != StatusAgendamento.Faltou)
                                         {
+                                            var avisoCancelamento = AgendamentoService.CancelamentoGeraTaxa(item)
+                                                ? $"Faltam menos de {AgendamentoService.AntecedenciaMinimaHoras} hora(s): o cancelamento gera taxa de {item.TaxaCancelamento:C}. Cancelar mesmo assim?"
+                                                : "Deseja realmente cancelar este agendamento? (sem taxa)";
                                             <form asp-action="Cancelar" asp-route-id="@item.Id" method="post" class="d-inline"
-                                                  onsubmit="return confirm('Deseja realmente cancelar este agendamento?');">
+                                                  data-confirmar="@avisoCancelamento"
+                                                  onsubmit="return confirm(this.dataset.confirmar);">
                                                 @Html.AntiForgeryToken()
                                                 <button type="submit" class="btn-hm-action btn-hm-delete">Cancelar</button>
                                             </form>

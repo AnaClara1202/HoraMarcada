@@ -42,6 +42,15 @@ namespace HoraMarcada.Models
         [Range(0, 999999.99, ErrorMessage = "Informe um valor válido.")]
         public decimal TaxaCancelamento { get; set; }
 
+        // Valor da reserva em reais (percentual da taxa de reserva sobre o valor do serviço)
+        [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+        public decimal ValorReserva => Math.Round(ValorServico * TaxaReservaPercentual / 100m, 2);
+
+        // Taxa de cancelamento efetivamente cobrada: cancelamento fora do prazo ou falta.
+        // Vazio = nada a cobrar.
+        [Display(Name = "Taxa cobrada")]
+        public decimal? TaxaCancelamentoCobrada { get; set; }
+
         [Range(1, 5, ErrorMessage = "A avaliação deve ser entre 1 e 5.")]
         public int? Avaliacao { get; set; }
 

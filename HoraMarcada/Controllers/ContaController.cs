@@ -262,12 +262,15 @@ namespace HoraMarcada.Controllers
             return View();
         }
 
-        // Empresa vai para o painel; cliente vai para "Meus agendamentos"
+        // Empresa vai para o painel; admin para a lista de pessoas; cliente para "Meus agendamentos"
         private IActionResult RedirecionarPorPerfil(TipoUsuario tipo)
         {
-            return tipo == TipoUsuario.Empresa
-                ? RedirectToAction("Index", "Empresa")
-                : RedirectToAction("Index", "Agendamento");
+            return tipo switch
+            {
+                TipoUsuario.Empresa => RedirectToAction("Index", "Empresa"),
+                TipoUsuario.Admin => RedirectToAction("Index", "Pessoa"),
+                _ => RedirectToAction("Index", "Agendamento")
+            };
         }
 
         private async Task EntrarNoSistemaAsync(Usuario usuario, bool lembrarMe)

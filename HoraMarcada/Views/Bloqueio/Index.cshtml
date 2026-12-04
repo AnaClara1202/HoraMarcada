@@ -32,13 +32,14 @@
             <div class="table-responsive">
                 <table class="table align-middle">
                     <thead>
-                        <tr><th>Estabelecimento</th><th>Início</th><th>Fim</th><th>Motivo</th><th class="text-end">Ações</th></tr>
+                        <tr><th>Estabelecimento</th><th>Quem</th><th>Início</th><th>Fim</th><th>Motivo</th><th class="text-end">Ações</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var b in Model)
                         {
                             <tr>
                                 <td>@b.Estabelecimento?.Nome</td>
+                                <td>@(b.Profissional?.Nome ?? "Todos")</td>
                                 <td>@b.DataHoraInicio.ToString("dd/MM/yyyy HH:mm")</td>
                                 <td>@b.DataHoraFim.ToString("dd/MM/yyyy HH:mm")</td>
                                 <td>@b.Motivo</td>

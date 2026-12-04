@@ -21,13 +21,14 @@ namespace HoraMarcada.Controllers
             var consulta = _context.Bloqueios
                 .AsNoTracking()
                 .Include(x => x.Estabelecimento)
+                .Include(x => x.Profissional)
                 .Where(x => x.Estabelecimento!.EmpresaId == EmpresaId);
 
             if (estabelecimentoId.HasValue)
                 consulta = consulta.Where(x => x.EstabelecimentoId == estabelecimentoId.Value);
 
             ViewBag.EstabelecimentoId = estabelecimentoId;
-            await CarregarEstabelecimentosAsync(estabelecimentoId);
+            await CarregarListasAsync(estabelecimentoId);
 
             return View(await consulta.OrderByDescending(x => x.DataHoraInicio).ToListAsync());
         }
@@ -37,18 +38,18 @@ namespace HoraMarcada.Controllers
             var model = new Bloqueio();
             if (estabelecimentoId.HasValue) model.EstabelecimentoId = estabelecimentoId.Value;
 
-            await CarregarEstabelecimentosAsync(model.EstabelecimentoId);
+            await CarregarListasAsync(model.EstabelecimentoId);
             return View("Form", model);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("EstabelecimentoId,DataHoraInicio,DataHoraFim,Motivo")] Bloqueio model)
+        public async Task<IActionResult> Create([Bind("EstabelecimentoId,ProfissionalId,DataHoraInicio,DataHoraFim,Motivo")] Bloqueio model)
         {
             await ValidarAsync(model);
             if (!ModelState.IsValid)
             {
-                await CarregarEstabelecimentosAsync(model.EstabelecimentoId);
+                await CarregarListasAsync(model.EstabelecimentoId);
                 return View("Form", model);
             }
 
@@ -56,6 +57,7 @@ namespace HoraMarcada.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Mensagem"] = "Bloqueio cadastrado.";
+            await AvisarAgendamentosNoPeriodoAsync(model);
             return RedirectToAction(nameof(Index));
         }
 
@@ -64,13 +66,13 @@ namespace HoraMarcada.Controllers
             var item = await BuscarAsync(id);
             if (item == null) return NotFound();
 
-            await CarregarEstabelecimentosAsync(item.EstabelecimentoId);
+            await CarregarListasAsync(item.EstabelecimentoId);
             return View("Form", item);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,EstabelecimentoId,DataHoraInicio,DataHoraFim,Motivo")] Bloqueio model)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,EstabelecimentoId,ProfissionalId,DataHoraInicio,DataHoraFim,Motivo")] Bloqueio model)
         {
             if (id != model.Id) return NotFound();
 
@@ -80,7 +82,7 @@ namespace HoraMarcada.Controllers
             await ValidarAsync(model);
             if (!ModelState.IsValid)
             {
-                await CarregarEstabelecimentosAsync(model.EstabelecimentoId);
+                await CarregarListasAsync(model.EstabelecimentoId);
                 return View("Form", model);
             }
 
@@ -88,6 +90,7 @@ namespace HoraMarcada.Controllers
             await _context.SaveChangesAsync();
 
             TempData["Mensagem"] = "Bloqueio atualizado.";
+            await AvisarAgendamentosNoPeriodoAsync(model);
             return RedirectToAction(nameof(Index));
         }
 
@@ -122,12 +125,48 @@ namespace HoraMarcada.Controllers
             if (!ehDaEmpresa)
                 ModelState.AddModelError(nameof(model.EstabelecimentoId), "Escolha um estabelecimento válido.");
 
+            // O profissional (se escolhido) precisa trabalhar nesse estabelecimento
+            if (model.ProfissionalId.HasValue)
+            {
+                var profissionalValido = await _context.Profissionais.AnyAsync(p =>
+                    p.Id == model.ProfissionalId.Value &&
+                    p.EstabelecimentoId == model.EstabelecimentoId);
+
+                if (!profissionalValido)
+                    ModelState.AddModelError(nameof(model.ProfissionalId), "Este profissional não trabalha no estabelecimento escolhido.");
+            }
+
             if (model.DataHoraFim <= model.DataHoraInicio)
                 ModelState.AddModelError(nameof(model.DataHoraFim), "O fim precisa ser depois do início.");
-
         }
 
-        private async Task CarregarEstabelecimentosAsync(int? selecionado)
+        // O bloqueio não cancela nada sozinho: avisa a empresa dos agendamentos ativos
+        // que caem no período, para ela remarcar ou cancelar com o cliente.
+        private async Task AvisarAgendamentosNoPeriodoAsync(Bloqueio bloqueio)
+        {
+            var afetados = await _context.Agendamentos
+                .AsNoTracking()
+                .Where(a => a.EstabelecimentoId == bloqueio.EstabelecimentoId
+                         && (bloqueio.ProfissionalId == null || a.ProfissionalId == bloqueio.ProfissionalId)
+                         && a.Status != StatusAgendamento.Cancelado
+                         && a.Status != StatusAgendamento.Concluido
+                         && a.Status != StatusAgendamento.Faltou
+                         && a.DataHora < bloqueio.DataHoraFim
+                         && a.DataHoraFim > bloqueio.DataHoraInicio)
+                .OrderBy(a => a.DataHora)
+                .ToListAsync();
+
+            if (afetados.Count == 0) return;
+
+            var lista = string.Join("; ", afetados.Take(5).Select(a =>
+                $"{a.DataHora:dd/MM HH:mm} – {a.NomeCliente}" + (string.IsNullOrEmpty(a.Profissional) ? "" : $" ({a.Profissional})")));
+            if (afetados.Count > 5) lista += $"; e mais {afetados.Count - 5}";
+
+            TempData["Aviso"] = $"Atenção: {afetados.Count} agendamento(s) já marcado(s) neste período continuam ativos. " +
+                                $"Fale com os clientes e cancele ou remarque na Agenda: {lista}.";
+        }
+
+        private async Task CarregarListasAsync(int? selecionado)
         {
             var estabelecimentos = await _context.Estabelecimentos
                 .AsNoTracking()
@@ -136,6 +175,12 @@ namespace HoraMarcada.Controllers
                 .ToListAsync();
 
             ViewBag.Estabelecimentos = new SelectList(estabelecimentos, "Id", "Nome", selecionado);
+
+            ViewBag.Profissionais = await _context.Profissionais
+                .AsNoTracking()
+                .Where(p => p.Estabelecimento!.EmpresaId == EmpresaId)
+                .OrderBy(p => p.Nome)
+                .ToListAsync();
         }
     }
 }

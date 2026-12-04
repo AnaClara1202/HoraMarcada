@@ -9,6 +9,7 @@ namespace HoraMarcada.Services
     {
         private readonly AppDbContext _context;
         private readonly int _antecedenciaMinimaHoras;
+        private readonly int _intervaloGradeMinutos;
         private readonly HorarioBrasil _horario;
 
         public AgendamentoService(AppDbContext context, IConfiguration configuration, HorarioBrasil? horario = null)
@@ -17,7 +18,21 @@ namespace HoraMarcada.Services
             _horario = horario ?? HorarioBrasil.Padrao;
             _antecedenciaMinimaHoras = configuration.GetValue<int>(
                 "Agendamento:AntecedenciaMinimaCancelamentoHoras", 2);
+            // De quanto em quanto tempo os horários livres começam (08:00, 08:15, 08:30...)
+            _intervaloGradeMinutos = Math.Max(5, configuration.GetValue<int>(
+                "Agendamento:IntervaloGradeMinutos", 15));
         }
+
+        /// <summary>Horas de antecedência para cancelar sem pagar a taxa de cancelamento.</summary>
+        public int AntecedenciaMinimaHoras => _antecedenciaMinimaHoras;
+
+        /// <summary>
+        /// Cancelar agora gera taxa? Sim quando falta menos que a antecedência mínima
+        /// e o serviço tem taxa de cancelamento.
+        /// </summary>
+        public bool CancelamentoGeraTaxa(Agendamento agendamento) =>
+            agendamento.TaxaCancelamento > 0 &&
+            _horario.Agora > agendamento.DataHora.AddHours(-_antecedenciaMinimaHoras);
 
         /// <summary>
         /// Valida todas as regras de criação/edição:
@@ -116,14 +131,19 @@ namespace HoraMarcada.Services
                     ? "O horário escolhido está fora do horário de atendimento deste profissional."
                     : "O horário escolhido está fora do horário de funcionamento do estabelecimento.");
 
-            // Regra 3b: Verifica se há Bloqueio no período
-            var existeBloqueio = await _context.Bloqueios.AnyAsync(b =>
-                b.EstabelecimentoId == estabelecimentoId &&
-                b.DataHoraInicio < agendamento.DataHoraFim &&
-                b.DataHoraFim > agendamento.DataHora);
+            // Regra 3b: Verifica se há Bloqueio no período (do estabelecimento ou folga do profissional)
+            var bloqueio = await _context.Bloqueios
+                .AsNoTracking()
+                .Where(b => b.EstabelecimentoId == estabelecimentoId &&
+                            (b.ProfissionalId == null || b.ProfissionalId == agendamento.ProfissionalId) &&
+                            b.DataHoraInicio < agendamento.DataHoraFim &&
+                            b.DataHoraFim > agendamento.DataHora)
+                .FirstOrDefaultAsync();
 
-            if (existeBloqueio)
-                return (false, "O estabelecimento possui um bloqueio neste período.");
+            if (bloqueio != null)
+                return (false, bloqueio.ProfissionalId == null
+                    ? "O estabelecimento possui um bloqueio neste período."
+                    : "O profissional está de folga neste período.");
 
             // Regra 1: Verifica conflito de horário com o MESMO profissional no mesmo
             // estabelecimento (ignorando Cancelados). Profissionais diferentes podem
@@ -233,6 +253,7 @@ namespace HoraMarcada.Services
             var bloqueios = await _context.Bloqueios
                 .AsNoTracking()
                 .Where(b => b.EstabelecimentoId == estabelecimentoId
+                         && (b.ProfissionalId == null || b.ProfissionalId == profissionalId)
                          && b.DataHoraInicio < fimGeral
                          && b.DataHoraFim > inicioGeral)
                 .ToListAsync();
@@ -247,7 +268,11 @@ namespace HoraMarcada.Services
                          && a.DataHoraFim > inicioGeral)
                 .ToListAsync();
 
-            var passo = TimeSpan.FromMinutes(servico.DuracaoMinutos);
+            // Os horários começam numa grade fixa (ex.: a cada 15 min) e cada um dura o tempo do serviço.
+            // Assim, depois de um corte de 30 min às 08:00, o próximo pode começar às 08:30 ou às 08:45,
+            // sem desperdiçar os intervalos entre atendimentos.
+            var grade = TimeSpan.FromMinutes(_intervaloGradeMinutos);
+            var duracao = TimeSpan.FromMinutes(servico.DuracaoMinutos);
             var agora = _horario.Agora;
             var slotsAdicionados = new HashSet<DateTime>();
 
@@ -256,9 +281,9 @@ namespace HoraMarcada.Services
                 var inicioIntervalo = dia.Add(intervalo.HoraAbertura);
                 var fimIntervalo = dia.Add(intervalo.HoraFechamento);
 
-                for (var slotInicio = inicioIntervalo; slotInicio.Add(passo) <= fimIntervalo; slotInicio = slotInicio.Add(passo))
+                for (var slotInicio = inicioIntervalo; slotInicio.Add(duracao) <= fimIntervalo; slotInicio = slotInicio.Add(grade))
                 {
-                    var slotFim = slotInicio.Add(passo);
+                    var slotFim = slotInicio.Add(duracao);
 
                     if (slotInicio <= agora)
                         continue;
@@ -305,8 +330,9 @@ namespace HoraMarcada.Services
         }
 
         /// <summary>
-        /// Regra 7: Cancela o agendamento sem excluir o registro,
-        /// respeitando a antecedência mínima configurada.
+        /// Regra 7: Cancela o agendamento sem excluir o registro.
+        /// Com a antecedência mínima configurada, o cancelamento é grátis; depois dela
+        /// (e antes do horário), cobra a taxa de cancelamento do serviço.
         /// </summary>
         public async Task<(bool Sucesso, string? Erro)> CancelarAsync(int agendamentoId)
         {
@@ -323,9 +349,13 @@ namespace HoraMarcada.Services
             if (agendamento.Status == StatusAgendamento.Faltou)
                 return (false, "Não é possível cancelar um agendamento marcado como falta.");
 
-            var limiteCancelamento = agendamento.DataHora.AddHours(-_antecedenciaMinimaHoras);
-            if (_horario.Agora > limiteCancelamento)
-                return (false, $"Cancelamentos devem ser feitos com pelo menos {_antecedenciaMinimaHoras} hora(s) de antecedência.");
+            if (_horario.Agora >= agendamento.DataHora)
+                return (false, "Não é possível cancelar um agendamento que já começou.");
+
+            // Fora do prazo: cancela, mas registra a taxa de cancelamento
+            agendamento.TaxaCancelamentoCobrada = CancelamentoGeraTaxa(agendamento)
+                ? agendamento.TaxaCancelamento
+                : null;
 
             agendamento.Status = StatusAgendamento.Cancelado;
             await _context.SaveChangesAsync();
@@ -369,10 +399,23 @@ namespace HoraMarcada.Services
             if (agendamento.Status == StatusAgendamento.Cancelado)
                 return (false, "Não é possível alterar o status de um agendamento cancelado.");
 
-            agendamento.Status = novoStatus;
+            AplicarStatus(agendamento, novoStatus);
             await _context.SaveChangesAsync();
 
             return (true, null);
+        }
+
+        /// <summary>
+        /// Status definido pela empresa. Falta do cliente cobra a taxa de cancelamento;
+        /// os outros status (inclusive cancelamento feito pela própria empresa) não cobram.
+        /// </summary>
+        public static void AplicarStatus(Agendamento agendamento, StatusAgendamento novoStatus)
+        {
+            agendamento.Status = novoStatus;
+            agendamento.TaxaCancelamentoCobrada =
+                novoStatus == StatusAgendamento.Faltou && agendamento.TaxaCancelamento > 0
+                    ? agendamento.TaxaCancelamento
+                    : null;
         }
     }
 }

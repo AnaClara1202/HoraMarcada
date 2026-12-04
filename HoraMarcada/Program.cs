@@ -78,4 +78,14 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// Página pública da empresa: /barbearia-do-ze
+// Fica depois da rota padrão, então /Agendamento, /Conta etc. continuam indo para os controllers.
+app.MapControllerRoute(
+    name: "publico",
+    pattern: "{slug}",
+    defaults: new { controller = "Publico", action = "Index" });
+
+// Conta de admin (se Admin:Email e Admin:Senha estiverem configurados)
+await AdminSeed.CriarAdminAsync(app.Services);
+
 app.Run();

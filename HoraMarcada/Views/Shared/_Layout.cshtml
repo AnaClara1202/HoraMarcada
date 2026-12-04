@@ -55,12 +55,27 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Agendamento" asp-action="Create">Novo agendamento</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Contato" asp-action="Index">Meus contatos</a>
+                            </li>
+                        }
+                        else if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Pessoa" asp-action="Index">Pessoas</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Agendamento" asp-action="Index">Agendamentos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Filiado" asp-action="Index">Dependentes</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Contato" asp-action="Index">Contatos</a>
+                            </li>
                         }
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacidade</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Contato" asp-action="Index">Contatos</a>
                         </li>
                     </ul>
                     <ul class="navbar-nav align-items-center">
@@ -69,9 +84,12 @@
                             <li class="nav-item d-flex align-items-center me-2">
                                 <span class="nav-link text-dark">Olá, <strong>@User.Identity.Name</strong></span>
                             </li>
-                            <li class="nav-item d-flex align-items-center me-2">
-                                <a class="nav-link text-dark" asp-controller="Perfil" asp-action="Index">Meu Perfil</a>
-                            </li>
+                            @if (User.IsInRole("Cliente"))
+                            {
+                                <li class="nav-item d-flex align-items-center me-2">
+                                    <a class="nav-link text-dark" asp-controller="Perfil" asp-action="Index">Meu Perfil</a>
+                                </li>
+                            }
                             <li class="nav-item">
                                 <form asp-controller="Conta" asp-action="Logout" method="post" class="d-inline">
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Sair</button>

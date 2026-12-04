@@ -71,6 +71,10 @@ namespace HoraMarcada.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal?>("TaxaCancelamentoCobrada")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("TaxaReservaPercentual")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
@@ -118,9 +122,14 @@ namespace HoraMarcada.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<int?>("ProfissionalId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EstabelecimentoId");
+
+                    b.HasIndex("ProfissionalId");
 
                     b.ToTable("Bloqueios");
                 });
@@ -540,7 +549,14 @@ namespace HoraMarcada.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("HoraMarcada.Models.Profissional", "Profissional")
+                        .WithMany()
+                        .HasForeignKey("ProfissionalId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("Estabelecimento");
+
+                    b.Navigation("Profissional");
                 });
 
             modelBuilder.Entity("HoraMarcada.Models.Contato", b =>

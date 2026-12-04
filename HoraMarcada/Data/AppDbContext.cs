@@ -134,6 +134,7 @@ namespace HoraMarcada.Data
                 entity.Property(static a => a.ValorServico).HasPrecision(18, 2);
                 entity.Property(static a => a.TaxaReservaPercentual).HasPrecision(5, 2);
                 entity.Property(static a => a.TaxaCancelamento).HasPrecision(18, 2);
+                entity.Property(static a => a.TaxaCancelamentoCobrada).HasPrecision(18, 2);
 
                 entity.HasOne(static a => a.Estabelecimento)
                     .WithMany()
@@ -240,6 +241,13 @@ namespace HoraMarcada.Data
                 entity.HasOne(static b => b.Estabelecimento)
                     .WithMany(static e => e.Bloqueios)
                     .HasForeignKey(static b => b.EstabelecimentoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Excluir o profissional apaga também as folgas dele
+                entity.HasOne(static b => b.Profissional)
+                    .WithMany()
+                    .HasForeignKey(static b => b.ProfissionalId)
+                    .IsRequired(false)
                     .OnDelete(DeleteBehavior.Cascade);
             });
         }

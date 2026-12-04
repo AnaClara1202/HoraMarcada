@@ -115,6 +115,7 @@ namespace HoraMarcada.Controllers
                 : [];
 
             ViewBag.Profissionais = new SelectList(profissionais, "Id", "Descricao", profissionalId);
+            ViewBag.AntecedenciaHoras = _agendamentoService.AntecedenciaMinimaHoras;
         }
 
         private async Task ValidarFiliadoDoTitularAsync(Agendamento agendamento)
@@ -173,16 +174,20 @@ namespace HoraMarcada.Controllers
             return View(agendamento);
         }
 
-        // GET: Agendamento/Create
-        public async Task<IActionResult> Create()
+        // GET: Agendamento/Create?estabelecimentoId=1 (vindo da página pública da empresa)
+        public async Task<IActionResult> Create(int? estabelecimentoId)
         {
-            await PopularListasAsync();
+            // Sem DataHora: o cliente precisa escolher um dos horários livres
+            var model = new Agendamento { Status = StatusAgendamento.Pendente };
 
-            return View(new Agendamento
+            if (estabelecimentoId.HasValue &&
+                await _context.Estabelecimentos.AnyAsync(e => e.Id == estabelecimentoId.Value && e.Ativo))
             {
-                DataHora = _horario.Agora.AddHours(1),
-                Status = StatusAgendamento.Pendente
-            });
+                model.EstabelecimentoId = estabelecimentoId;
+            }
+
+            await PopularListasAsync(model.EstabelecimentoId);
+            return View(model);
         }
 
         // POST: Agendamento/Create
@@ -208,6 +213,13 @@ namespace HoraMarcada.Controllers
             // Regra 5 e Regra 8: Força status inicial Pendente e impede avaliação na criação
             agendamento.Status = StatusAgendamento.Pendente;
             agendamento.Avaliacao = null;
+
+            // O horário precisa vir de um dos botões de horário livre
+            if (agendamento.DataHora == default)
+            {
+                ModelState.Remove(nameof(Agendamento.DataHora));
+                ModelState.AddModelError(nameof(Agendamento.DataHora), "Escolha um dos horários livres.");
+            }
 
             // Valida se o dependente (FiliadoId) pertence ao titular autenticado
             await ValidarFiliadoDoTitularAsync(agendamento);
@@ -361,9 +373,20 @@ namespace HoraMarcada.Controllers
 
             var (sucesso, erro) = await _agendamentoService.CancelarAsync(id);
             if (!sucesso)
+            {
                 TempData["Erro"] = erro;
+            }
             else
-                TempData["Sucesso"] = "Agendamento cancelado com sucesso.";
+            {
+                var taxa = await _context.Agendamentos
+                    .Where(a => a.Id == id)
+                    .Select(a => a.TaxaCancelamentoCobrada)
+                    .FirstOrDefaultAsync();
+
+                TempData["Sucesso"] = taxa.HasValue
+                    ? $"Agendamento cancelado. Como faltavam menos de {_agendamentoService.AntecedenciaMinimaHoras} hora(s), foi registrada a taxa de cancelamento de {taxa.Value:C}."
+                    : "Agendamento cancelado com sucesso, sem taxa.";
+            }
 
             return RedirectToAction(nameof(Index));
         }
@@ -406,6 +429,8 @@ namespace HoraMarcada.Controllers
                     nome = s.Nome,
                     duracaoMinutos = s.DuracaoMinutos,
                     valor = s.Valor,
+                    taxaReservaPercentual = s.TaxaReservaPercentual,
+                    taxaCancelamento = s.TaxaCancelamento,
                     descricao = $"{s.Nome} ({s.DuracaoMinutos} min — {s.Valor:C})"
                 })
                 .ToListAsync();

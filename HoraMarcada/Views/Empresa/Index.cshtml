@@ -15,7 +15,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
     <div>
         <h1 class="h3 mb-0">@Model.NomeEmpresa</h1>
-        <div class="text-muted small">Endereço público: /@Model.Slug</div>
+        <div class="text-muted small">Página pública: <a href="/@Model.Slug" target="_blank">@(Context.Request.Host)/@Model.Slug</a></div>
     </div>
 </div>
 
@@ -75,6 +75,7 @@
                             <th>Quando</th>
                             <th>Cliente</th>
                             <th>Serviço</th>
+                            <th>Profissional</th>
                             <th>Estabelecimento</th>
                             <th>Valor</th>
                             <th>Status</th>
@@ -94,8 +95,19 @@
                                 </td>
                                 <td>@a.NomeCliente</td>
                                 <td>@(a.Servico?.Nome ?? a.TipoServico)</td>
+                                <td>@(string.IsNullOrEmpty(a.Profissional) ? "—" : a.Profissional)</td>
                                 <td>@a.Servico?.Estabelecimento?.Nome</td>
-                                <td>@a.ValorServico.ToString("C", ptBR)</td>
+                                <td>
+                                    @a.ValorServico.ToString("C", ptBR)
+                                    @if (a.ValorReserva > 0)
+                                    {
+                                        <div class="text-muted small">Reserva: @a.ValorReserva.ToString("C", ptBR)</div>
+                                    }
+                                    @if (a.TaxaCancelamentoCobrada.HasValue)
+                                    {
+                                        <div class="text-danger small">Taxa: @a.TaxaCancelamentoCobrada.Value.ToString("C", ptBR)</div>
+                                    }
+                                </td>
                                 <td><span class="badge @a.Status.CorBadge()">@a.Status.Nome()</span></td>
                                 <td class="text-end text-nowrap">
                                     @if (a.Status == StatusAgendamento.Pendente)
