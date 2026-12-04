@@ -209,10 +209,15 @@
                         <span asp-validation-for="ServicoId" class="text-danger small"></span>
                     </div>
 
-                    <div class="col-md-12">
-                        <label asp-for="Profissional" class="form-label">Profissional</label>
-                        <input asp-for="Profissional" class="form-control" />
-                        <span asp-validation-for="Profissional" class="text-danger small"></span>
+                    <div class="col-md-12" id="profissionalBloco">
+                        <label asp-for="ProfissionalId" class="form-label">Profissional</label>
+                        <select asp-for="ProfissionalId"
+                                id="profissionalSelect"
+                                asp-items="ViewBag.Profissionais"
+                                class="form-select">
+                            <option value="">@(Model.ProfissionalId == null && !string.IsNullOrEmpty(Model.Profissional) ? $"{Model.Profissional} (sem cadastro)" : "Selecione o profissional...")</option>
+                        </select>
+                        <span asp-validation-for="ProfissionalId" class="text-danger small"></span>
                     </div>
                 </div>
 
@@ -285,14 +290,41 @@
         (function () {
             const estSelect = document.getElementById('estabelecimentoSelect');
             const srvSelect = document.getElementById('servicoSelect');
+            const profSelect = document.getElementById('profissionalSelect');
+            const profBloco = document.getElementById('profissionalBloco');
+
+            // Esconde o campo se o estabelecimento não tem profissionais cadastrados
+            profBloco.style.display = profSelect.options.length > 1 || profSelect.options[0].textContent.includes('sem cadastro') ? '' : 'none';
+
+            async function carregarProfissionais(estId) {
+                profSelect.innerHTML = '<option value="">Carregando profissionais...</option>';
+                try {
+                    const resp = await fetch(`/Agendamento/ProfissionaisPorEstabelecimento?estabelecimentoId=${encodeURIComponent(estId)}`);
+                    const profissionais = await resp.json();
+
+                    profSelect.innerHTML = '<option value="">Selecione o profissional...</option>';
+                    (profissionais || []).forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.id;
+                        opt.textContent = p.descricao;
+                        profSelect.appendChild(opt);
+                    });
+                    profBloco.style.display = (profissionais || []).length > 0 ? '' : 'none';
+                } catch (e) {
+                    profSelect.innerHTML = '<option value="">Erro ao carregar profissionais</option>';
+                }
+            }
 
             async function carregarServicosPorEstabelecimento() {
                 const estId = estSelect.value;
 
                 if (!estId) {
                     srvSelect.innerHTML = '<option value="">Selecione primeiro o estabelecimento...</option>';
+                    profSelect.innerHTML = '<option value="">Selecione primeiro o estabelecimento...</option>';
                     return;
                 }
+
+                carregarProfissionais(estId);
 
                 srvSelect.innerHTML = '<option value="">Carregando serviços...</option>';
 

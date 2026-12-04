@@ -35,7 +35,8 @@ namespace HoraMarcada.Controllers
         private async Task PopularListasAsync(
             int? estabelecimentoId = null,
             int? servicoId = null,
-            int? filiadoId = null)
+            int? filiadoId = null,
+            int? profissionalId = null)
         {
             // Lista apenas estabelecimentos que possuem ao menos um serviço ativo (mantendo o atual em edições)
             var idsComServicoAtivo = await _context.Servicos
@@ -97,6 +98,23 @@ namespace HoraMarcada.Controllers
             ViewBag.Estabelecimentos = new SelectList(estabelecimentos, "Id", "Nome", estabelecimentoId);
             ViewBag.Servicos = new SelectList(servicos, "Id", "Descricao", servicoId);
             ViewBag.FiliadoId = new SelectList(filiados, "Id", "NomeCompleto", filiadoId);
+
+            // Profissionais ativos do estabelecimento selecionado (mantendo o atual em edições)
+            var profissionais = estabelecimentoId.HasValue
+                ? await _context.Profissionais
+                    .AsNoTracking()
+                    .Where(p => p.EstabelecimentoId == estabelecimentoId.Value
+                             && (p.Ativo || (profissionalId.HasValue && p.Id == profissionalId.Value)))
+                    .OrderBy(p => p.Nome)
+                    .Select(p => new
+                    {
+                        p.Id,
+                        Descricao = p.Especialidade == null ? p.Nome : p.Nome + " — " + p.Especialidade
+                    })
+                    .ToListAsync()
+                : [];
+
+            ViewBag.Profissionais = new SelectList(profissionais, "Id", "Descricao", profissionalId);
         }
 
         private async Task ValidarFiliadoDoTitularAsync(Agendamento agendamento)
@@ -171,7 +189,7 @@ namespace HoraMarcada.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            [Bind("NomeCliente,DataHora,Profissional,FiliadoId,EstabelecimentoId,ServicoId")]
+            [Bind("NomeCliente,DataHora,ProfissionalId,FiliadoId,EstabelecimentoId,ServicoId")]
             Agendamento agendamento)
         {
             if (!EhAdmin())
@@ -196,7 +214,7 @@ namespace HoraMarcada.Controllers
 
             if (!ModelState.IsValid)
             {
-                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId, agendamento.ProfissionalId);
                 return View(agendamento);
             }
 
@@ -205,7 +223,7 @@ namespace HoraMarcada.Controllers
             if (!sucesso)
             {
                 ModelState.AddModelError(string.Empty, erro!);
-                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId, agendamento.ProfissionalId);
                 return View(agendamento);
             }
 
@@ -226,7 +244,7 @@ namespace HoraMarcada.Controllers
             if (!EhAdmin() && agendamento.PessoaId != ObterPessoaIdLogada())
                 return Forbid();
 
-            await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
+            await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId, agendamento.ProfissionalId);
             return View(agendamento);
         }
 
@@ -235,7 +253,7 @@ namespace HoraMarcada.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             int id,
-            [Bind("Id,NomeCliente,DataHora,Profissional,FiliadoId,EstabelecimentoId,ServicoId")]
+            [Bind("Id,NomeCliente,DataHora,ProfissionalId,FiliadoId,EstabelecimentoId,ServicoId")]
             Agendamento agendamento)
         {
             if (id != agendamento.Id)
@@ -258,6 +276,9 @@ namespace HoraMarcada.Controllers
             // Impede alteração de titularidade via over-posting
             agendamento.PessoaId = existente.PessoaId;
 
+            // Nome do profissional: mantém o gravado (o serviço troca se o profissional mudar)
+            agendamento.Profissional = existente.Profissional;
+
             // Local e TipoServico são mantidos/preenchidos automaticamente pelo serviço
             ModelState.Remove(nameof(Agendamento.Local));
             ModelState.Remove(nameof(Agendamento.TipoServico));
@@ -278,7 +299,7 @@ namespace HoraMarcada.Controllers
 
             if (!ModelState.IsValid)
             {
-                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId, agendamento.ProfissionalId);
                 return View(agendamento);
             }
 
@@ -287,7 +308,7 @@ namespace HoraMarcada.Controllers
                 agendamento.DataHora != existente.DataHora ||
                 agendamento.EstabelecimentoId != existente.EstabelecimentoId ||
                 agendamento.ServicoId != existente.ServicoId ||
-                (agendamento.Profissional ?? string.Empty).Trim() != existente.Profissional;
+                agendamento.ProfissionalId != existente.ProfissionalId;
 
             if (!alterouHorarioOuServico)
             {
@@ -298,7 +319,7 @@ namespace HoraMarcada.Controllers
                 if (servicoAtual == null)
                 {
                     ModelState.AddModelError(string.Empty, "Serviço inválido.");
-                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
+                    await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId, agendamento.ProfissionalId);
                     return View(agendamento);
                 }
 
@@ -315,7 +336,7 @@ namespace HoraMarcada.Controllers
             if (!sucesso)
             {
                 ModelState.AddModelError(string.Empty, erro!);
-                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId);
+                await PopularListasAsync(agendamento.EstabelecimentoId, agendamento.ServicoId, agendamento.FiliadoId, agendamento.ProfissionalId);
                 return View(agendamento);
             }
 
@@ -392,11 +413,29 @@ namespace HoraMarcada.Controllers
             return Json(servicos);
         }
 
-        // GET: Agendamento/HorariosLivres?estabelecimentoId=1&servicoId=1&data=2026-12-05 (Regra 4)
+        // GET: Agendamento/ProfissionaisPorEstabelecimento?estabelecimentoId=1 (Cascata de profissionais ativos)
         [HttpGet]
-        public async Task<IActionResult> HorariosLivres(int estabelecimentoId, int servicoId, DateTime data, string? profissional = null)
+        public async Task<IActionResult> ProfissionaisPorEstabelecimento(int estabelecimentoId)
         {
-            var slots = await _agendamentoService.ObterHorariosLivresAsync(estabelecimentoId, servicoId, data, profissional);
+            var profissionais = await _context.Profissionais
+                .AsNoTracking()
+                .Where(p => p.EstabelecimentoId == estabelecimentoId && p.Ativo)
+                .OrderBy(p => p.Nome)
+                .Select(p => new
+                {
+                    id = p.Id,
+                    descricao = p.Especialidade == null ? p.Nome : p.Nome + " — " + p.Especialidade
+                })
+                .ToListAsync();
+
+            return Json(profissionais);
+        }
+
+        // GET: Agendamento/HorariosLivres?estabelecimentoId=1&servicoId=1&data=2026-12-05&profissionalId=2 (Regra 4)
+        [HttpGet]
+        public async Task<IActionResult> HorariosLivres(int estabelecimentoId, int servicoId, DateTime data, int? profissionalId = null)
+        {
+            var slots = await _agendamentoService.ObterHorariosLivresAsync(estabelecimentoId, servicoId, data, profissionalId);
 
             var resultado = slots.Select(s => new
             {

@@ -161,4 +161,107 @@ public class AgendamentoServiceTests
         Assert.DoesNotContain(inicio, livres);
         Assert.Contains(inicio.AddMinutes(30), livres);
     }
+
+    // ===== Profissionais =====
+
+    // Ana segue o horário do estabelecimento (08-18); Bruno só atende segunda das 13 às 17.
+    private static AppDbContext CriarContextoComProfissionais()
+    {
+        var db = CriarContexto();
+
+        db.Profissionais.Add(new Profissional { Id = 1, EstabelecimentoId = 1, Nome = "Ana" });
+        db.Profissionais.Add(new Profissional { Id = 2, EstabelecimentoId = 1, Nome = "Bruno" });
+        db.HorariosFuncionamento.Add(new HorarioFuncionamento
+        {
+            EstabelecimentoId = 1,
+            ProfissionalId = 2,
+            DiaSemana = DayOfWeek.Monday,
+            HoraAbertura = new TimeSpan(13, 0, 0),
+            HoraFechamento = new TimeSpan(17, 0, 0)
+        });
+
+        db.SaveChanges();
+        return db;
+    }
+
+    private static Agendamento NovoAgendamento(int? profissionalId, DateTime inicio) => new()
+    {
+        EstabelecimentoId = 1,
+        ServicoId = 1,
+        ProfissionalId = profissionalId,
+        NomeCliente = "Cliente",
+        DataHora = inicio
+    };
+
+    [Fact]
+    public async Task DeveExigirProfissionalQuandoEstabelecimentoTemProfissionais()
+    {
+        using var db = CriarContextoComProfissionais();
+        var service = new AgendamentoService(db, CriarConfiguracao());
+
+        var r = await service.ValidarEPrepararAsync(NovoAgendamento(null, ProximaSegundaAs(10)));
+
+        Assert.False(r.Sucesso);
+    }
+
+    [Fact]
+    public async Task DevePreencherNomeDoProfissionalCadastrado()
+    {
+        using var db = CriarContextoComProfissionais();
+        var service = new AgendamentoService(db, CriarConfiguracao());
+        var agendamento = NovoAgendamento(1, ProximaSegundaAs(10));
+
+        var r = await service.ValidarEPrepararAsync(agendamento);
+
+        Assert.True(r.Sucesso);
+        Assert.Equal("Ana", agendamento.Profissional);
+    }
+
+    [Fact]
+    public async Task ProfissionalComHorarioProprioSoAtendeNoHorarioDele()
+    {
+        using var db = CriarContextoComProfissionais();
+        var service = new AgendamentoService(db, CriarConfiguracao());
+
+        // 10h está dentro do horário do estabelecimento, mas fora do horário do Bruno
+        var foraDoHorario = await service.ValidarEPrepararAsync(NovoAgendamento(2, ProximaSegundaAs(10)));
+        var dentroDoHorario = await service.ValidarEPrepararAsync(NovoAgendamento(2, ProximaSegundaAs(14)));
+
+        Assert.False(foraDoHorario.Sucesso);
+        Assert.True(dentroDoHorario.Sucesso);
+    }
+
+    [Fact]
+    public async Task ProfissionaisDiferentesPodemAtenderNoMesmoHorario()
+    {
+        using var db = CriarContextoComProfissionais();
+        var service = new AgendamentoService(db, CriarConfiguracao());
+        var inicio = ProximaSegundaAs(14);
+
+        var daAna = NovoAgendamento(1, inicio);
+        Assert.True((await service.SalvarAsync(daAna)).Sucesso);
+
+        var doBruno = await service.ValidarEPrepararAsync(NovoAgendamento(2, inicio));
+        var outroDaAna = await service.ValidarEPrepararAsync(NovoAgendamento(1, inicio.AddMinutes(15)));
+
+        Assert.True(doBruno.Sucesso);
+        Assert.False(outroDaAna.Sucesso);
+    }
+
+    [Fact]
+    public async Task HorariosLivresUsaOHorarioDoProfissional()
+    {
+        using var db = CriarContextoComProfissionais();
+        var service = new AgendamentoService(db, CriarConfiguracao());
+        var dia = ProximaSegundaAs(0);
+
+        var livresBruno = await service.ObterHorariosLivresAsync(1, 1, dia, profissionalId: 2);
+        var livresAna = await service.ObterHorariosLivresAsync(1, 1, dia, profissionalId: 1);
+        var semProfissional = await service.ObterHorariosLivresAsync(1, 1, dia);
+
+        Assert.Equal(dia.AddHours(13), livresBruno.First());
+        Assert.Equal(dia.AddHours(16).AddMinutes(30), livresBruno.Last());
+        Assert.Equal(dia.AddHours(8), livresAna.First());
+        Assert.Empty(semProfissional);
+    }
 }

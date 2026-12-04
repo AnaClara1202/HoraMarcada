@@ -8,6 +8,7 @@
     var dias = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
                        DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday }
         .Select(d => new SelectListItem(ptBR.DateTimeFormat.GetDayName(d), ((int)d).ToString(), d == Model.DiaSemana));
+    var profissionais = ViewBag.Profissionais as List<HoraMarcada.Models.Profissional> ?? new();
 }
 
 <h1 class="h3 mb-3">Painel da empresa</h1>
@@ -22,27 +23,47 @@
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
             <div class="row">
-                <div class="col-md-4 mb-3">
+                <div class="col-md-6 mb-3">
                     <label asp-for="EstabelecimentoId" class="form-label"></label>
                     <select asp-for="EstabelecimentoId" asp-items="ViewBag.Estabelecimentos" class="form-select"></select>
                     <span asp-validation-for="EstabelecimentoId" class="text-danger small"></span>
                 </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ProfissionalId" class="form-label">Horário de quem?</label>
+                    <select name="ProfissionalId" id="ProfissionalId" class="form-select">
+                        <option value="">Estabelecimento (vale para todos os profissionais)</option>
+                        @foreach (var p in profissionais)
+                        {
+                            <option value="@p.Id" data-estabelecimento="@p.EstabelecimentoId" selected="@(p.Id == Model.ProfissionalId)">
+                                @p.Nome@(p.Ativo ? "" : " (inativo)")
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="ProfissionalId" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="row">
                 <div class="col-md-4 mb-3">
                     <label asp-for="DiaSemana" class="form-label"></label>
                     <select name="DiaSemana" id="DiaSemana" asp-items="dias" class="form-select text-capitalize"></select>
                 </div>
-                <div class="col-md-2 mb-3">
+                <div class="col-md-4 mb-3">
                     <label asp-for="HoraAbertura" class="form-label"></label>
                     <input name="HoraAbertura" id="HoraAbertura" type="time" class="form-control" value="@Model.HoraAbertura.ToString(@"hh\:mm")" />
                     <span asp-validation-for="HoraAbertura" class="text-danger small"></span>
                 </div>
-                <div class="col-md-2 mb-3">
+                <div class="col-md-4 mb-3">
                     <label asp-for="HoraFechamento" class="form-label"></label>
                     <input name="HoraFechamento" id="HoraFechamento" type="time" class="form-control" value="@Model.HoraFechamento.ToString(@"hh\:mm")" />
                     <span asp-validation-for="HoraFechamento" class="text-danger small"></span>
                 </div>
             </div>
-            <p class="text-muted small">Atende em dois turnos? Cadastre dois horários para o mesmo dia (ex.: 08:00–12:00 e 13:00–18:00).</p>
+            <p class="text-muted small mb-1">Atende em dois turnos? Cadastre dois horários para o mesmo dia (ex.: 08:00–12:00 e 13:00–18:00).</p>
+            <p class="text-muted small">
+                Profissional com horário diferente? Escolha o nome dele acima. A partir do primeiro horário próprio,
+                ele passa a atender só nos horários cadastrados para ele (os dias sem horário viram folga dele).
+            </p>
 
             <div class="d-flex gap-2">
                 <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
@@ -51,3 +72,26 @@
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        // Mostra só os profissionais do estabelecimento escolhido
+        (function () {
+            const est = document.getElementById('EstabelecimentoId');
+            const prof = document.getElementById('ProfissionalId');
+
+            function filtrar() {
+                Array.from(prof.options).forEach(opt => {
+                    if (!opt.value) return;
+                    const visivel = opt.dataset.estabelecimento === est.value;
+                    opt.hidden = !visivel;
+                    opt.disabled = !visivel;
+                    if (!visivel && opt.selected) prof.value = '';
+                });
+            }
+
+            est.addEventListener('change', filtrar);
+            filtrar();
+        })();
+    </script>
+}

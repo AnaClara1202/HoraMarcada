@@ -60,6 +60,31 @@ namespace HoraMarcada.Services
             if (servico.EstabelecimentoId != estabelecimentoId)
                 return (false, "O serviço selecionado não pertence ao estabelecimento escolhido.");
 
+            // Profissional: se o estabelecimento tem profissionais ativos, o cliente precisa escolher um deles
+            var temProfissionais = await _context.Profissionais
+                .AnyAsync(p => p.EstabelecimentoId == estabelecimentoId && p.Ativo);
+
+            if (agendamento.ProfissionalId.HasValue)
+            {
+                var profissionalEscolhido = await _context.Profissionais.FindAsync(agendamento.ProfissionalId.Value);
+                if (profissionalEscolhido == null || profissionalEscolhido.EstabelecimentoId != estabelecimentoId)
+                    return (false, "O profissional selecionado não trabalha no estabelecimento escolhido.");
+
+                if (!profissionalEscolhido.Ativo)
+                    return (false, "O profissional selecionado não está mais atendendo.");
+
+                agendamento.Profissional = profissionalEscolhido.Nome;
+            }
+            else if (temProfissionais)
+            {
+                return (false, "Selecione o profissional.");
+            }
+            else
+            {
+                // Estabelecimento sem profissionais cadastrados: a agenda é uma só
+                agendamento.Profissional = (agendamento.Profissional ?? string.Empty).Trim();
+            }
+
             // Preenche os snapshots e valores financeiros sempre a partir das entidades no banco
             agendamento.Local = estabelecimento.Nome;
             agendamento.TipoServico = servico.Nome;
@@ -79,18 +104,17 @@ namespace HoraMarcada.Services
             var horaInicio = agendamento.DataHora.TimeOfDay;
             var horaFim = agendamento.DataHoraFim.TimeOfDay;
 
-            var intervalos = await _context.HorariosFuncionamento
-                .AsNoTracking()
-                .Where(h => h.EstabelecimentoId == estabelecimentoId
-                         && h.DiaSemana == diaSemana)
-                .OrderBy(h => h.HoraAbertura)
-                .ToListAsync();
+            // (do profissional, se ele tiver horário próprio; senão, do estabelecimento)
+            var (intervalos, horarioProprio) = await CarregarIntervalosAsync(
+                estabelecimentoId, agendamento.ProfissionalId, diaSemana);
 
             var dentroDeAlgumIntervalo = intervalos.Any(h =>
                 horaInicio >= h.HoraAbertura && horaFim <= h.HoraFechamento);
 
             if (!dentroDeAlgumIntervalo)
-                return (false, "O horário escolhido está fora do horário de funcionamento do estabelecimento.");
+                return (false, horarioProprio
+                    ? "O horário escolhido está fora do horário de atendimento deste profissional."
+                    : "O horário escolhido está fora do horário de funcionamento do estabelecimento.");
 
             // Regra 3b: Verifica se há Bloqueio no período
             var existeBloqueio = await _context.Bloqueios.AnyAsync(b =>
@@ -103,14 +127,13 @@ namespace HoraMarcada.Services
 
             // Regra 1: Verifica conflito de horário com o MESMO profissional no mesmo
             // estabelecimento (ignorando Cancelados). Profissionais diferentes podem
-            // atender no mesmo horário.
-            agendamento.Profissional = (agendamento.Profissional ?? string.Empty).Trim();
-            var profissional = agendamento.Profissional;
+            // atender no mesmo horário. Sem profissional cadastrado, a agenda do estabelecimento é única.
+            var profissionalId = agendamento.ProfissionalId;
 
             var existeConflito = await _context.Agendamentos.AnyAsync(a =>
                 a.Id != agendamento.Id &&
                 a.EstabelecimentoId == estabelecimentoId &&
-                a.Profissional == profissional &&
+                a.ProfissionalId == profissionalId &&
                 a.Status != StatusAgendamento.Cancelado &&
                 a.DataHora < agendamento.DataHoraFim &&
                 a.DataHoraFim > agendamento.DataHora);
@@ -168,9 +191,10 @@ namespace HoraMarcada.Services
 
         /// <summary>
         /// Regra 4: Gera os horários livres de todos os intervalos do dia no passo da duração do serviço,
-        /// descontando passado, bloqueios e agendamentos ativos.
+        /// descontando passado, bloqueios e agendamentos ativos do profissional.
+        /// Se o estabelecimento tem profissionais ativos, só devolve horários depois que um for escolhido.
         /// </summary>
-        public async Task<List<DateTime>> ObterHorariosLivresAsync(int estabelecimentoId, int servicoId, DateTime data, string? profissional = null)
+        public async Task<List<DateTime>> ObterHorariosLivresAsync(int estabelecimentoId, int servicoId, DateTime data, int? profissionalId = null)
         {
             var horariosLivres = new List<DateTime>();
             var dia = data.Date;
@@ -183,13 +207,22 @@ namespace HoraMarcada.Services
             if (servico == null || !servico.Ativo || servico.DuracaoMinutos <= 0 || servico.EstabelecimentoId != estabelecimentoId)
                 return horariosLivres;
 
-            // Carrega todos os intervalos de funcionamento configurados para o dia da semana
-            var intervalos = await _context.HorariosFuncionamento
-                .AsNoTracking()
-                .Where(h => h.EstabelecimentoId == estabelecimentoId
-                         && h.DiaSemana == dia.DayOfWeek)
-                .OrderBy(h => h.HoraAbertura)
-                .ToListAsync();
+            // Profissional precisa ser ativo e do estabelecimento; sem ele, só vale se o lugar não tem profissionais
+            if (profissionalId.HasValue)
+            {
+                var profissionalValido = await _context.Profissionais.AnyAsync(p =>
+                    p.Id == profissionalId.Value && p.EstabelecimentoId == estabelecimentoId && p.Ativo);
+
+                if (!profissionalValido)
+                    return horariosLivres;
+            }
+            else if (await _context.Profissionais.AnyAsync(p => p.EstabelecimentoId == estabelecimentoId && p.Ativo))
+            {
+                return horariosLivres;
+            }
+
+            // Carrega todos os intervalos do dia da semana (do profissional ou do estabelecimento)
+            var (intervalos, _) = await CarregarIntervalosAsync(estabelecimentoId, profissionalId, dia.DayOfWeek);
 
             if (!intervalos.Any())
                 return horariosLivres;
@@ -204,21 +237,15 @@ namespace HoraMarcada.Services
                          && b.DataHoraFim > inicioGeral)
                 .ToListAsync();
 
-            var consultaAgendamentos = _context.Agendamentos
+            // Só os agendamentos do mesmo profissional ocupam o horário
+            var agendamentosAtivos = await _context.Agendamentos
                 .AsNoTracking()
                 .Where(a => a.EstabelecimentoId == estabelecimentoId
+                         && a.ProfissionalId == profissionalId
                          && a.Status != StatusAgendamento.Cancelado
                          && a.DataHora < fimGeral
-                         && a.DataHoraFim > inicioGeral);
-
-            // Com profissional informado, só os horários dele contam como ocupados
-            if (!string.IsNullOrWhiteSpace(profissional))
-            {
-                var nome = profissional.Trim();
-                consultaAgendamentos = consultaAgendamentos.Where(a => a.Profissional == nome);
-            }
-
-            var agendamentosAtivos = await consultaAgendamentos.ToListAsync();
+                         && a.DataHoraFim > inicioGeral)
+                .ToListAsync();
 
             var passo = TimeSpan.FromMinutes(servico.DuracaoMinutos);
             var agora = _horario.Agora;
@@ -251,6 +278,30 @@ namespace HoraMarcada.Services
 
             horariosLivres.Sort();
             return horariosLivres;
+        }
+
+        /// <summary>
+        /// Intervalos de atendimento de um dia da semana. Se o profissional tem algum horário
+        /// próprio cadastrado, valem só os dele (dia sem horário = folga); senão, vale o
+        /// horário geral do estabelecimento.
+        /// </summary>
+        private async Task<(List<HorarioFuncionamento> Intervalos, bool HorarioProprio)> CarregarIntervalosAsync(
+            int estabelecimentoId, int? profissionalId, DayOfWeek diaSemana)
+        {
+            var horarioProprio = profissionalId.HasValue && await _context.HorariosFuncionamento
+                .AnyAsync(h => h.ProfissionalId == profissionalId.Value);
+
+            var donoDoHorario = horarioProprio ? profissionalId : null;
+
+            var intervalos = await _context.HorariosFuncionamento
+                .AsNoTracking()
+                .Where(h => h.EstabelecimentoId == estabelecimentoId
+                         && h.ProfissionalId == donoDoHorario
+                         && h.DiaSemana == diaSemana)
+                .OrderBy(h => h.HoraAbertura)
+                .ToListAsync();
+
+            return (intervalos, horarioProprio);
         }
 
         /// <summary>

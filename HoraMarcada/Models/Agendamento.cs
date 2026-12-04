@@ -19,9 +19,15 @@ namespace HoraMarcada.Models
         [MaxLength(150)]
         public string? TipoServico { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "O profissional é obrigatório.")]
+        // Nome do profissional na hora do agendamento.
+        // Preenchido automaticamente pelo AgendamentoService a partir do Profissional selecionado
         [MaxLength(150)]
         public string Profissional { get; set; } = string.Empty;
+
+        // Profissional cadastrado pela empresa (obrigatório quando o estabelecimento tem profissionais ativos)
+        [Display(Name = "Profissional")]
+        public int? ProfissionalId { get; set; }
+        public Profissional? ProfissionalCadastrado { get; set; }
 
         // Preenchido automaticamente pelo AgendamentoService a partir do Estabelecimento selecionado
         [MaxLength(150)]

@@ -178,7 +178,7 @@
     <div class="agendamento-card">
         <div class="agendamento-header">
             <h1>Novo Agendamento</h1>
-            <p>Escolha o estabelecimento, o serviço e um horário livre disponível.</p>
+            <p>Escolha o estabelecimento, o serviço, o profissional e um horário livre disponível.</p>
         </div>
 
         <div class="agendamento-body">
@@ -223,6 +223,17 @@
                         </select>
                         <span asp-validation-for="ServicoId" class="text-danger small"></span>
                     </div>
+
+                    <div class="col-md-12" id="profissionalBloco">
+                        <label asp-for="ProfissionalId" class="form-label">Profissional</label>
+                        <select asp-for="ProfissionalId"
+                                id="profissionalSelect"
+                                asp-items="ViewBag.Profissionais"
+                                class="form-select">
+                            <option value="">Selecione primeiro o estabelecimento...</option>
+                        </select>
+                        <span asp-validation-for="ProfissionalId" class="text-danger small"></span>
+                    </div>
                 </div>
 
                 <!-- Seção 2: Data e Horários Livres -->
@@ -247,16 +258,6 @@
                             <div id="slotsContainer" class="slots-grid mt-1"></div>
                         </div>
                         <span asp-validation-for="DataHora" class="text-danger small"></span>
-                    </div>
-                </div>
-
-                <!-- Seção 3: Profissional -->
-                <div class="section-title">Detalhes do Atendimento</div>
-                <div class="row g-3 mb-4">
-                    <div class="col-md-12">
-                        <label asp-for="Profissional" class="form-label">Profissional</label>
-                        <input asp-for="Profissional" class="form-control" placeholder="Ex: Dra. Ana Souza" />
-                        <span asp-validation-for="Profissional" class="text-danger small"></span>
                     </div>
                 </div>
 
@@ -300,77 +301,104 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
     <script>
-        (function() {
+        (function () {
             const estSelect = document.getElementById('estabelecimentoSelect');
             const srvSelect = document.getElementById('servicoSelect');
+            const profSelect = document.getElementById('profissionalSelect');
+            const profBloco = document.getElementById('profissionalBloco');
             const dataInput = document.getElementById('dataDiaInput');
             const dataHoraHidden = document.getElementById('dataHoraHidden');
             const slotsContainer = document.getElementById('slotsContainer');
             const slotsMensagem = document.getElementById('slotsMensagem');
 
-                    async function carregarServicosPorEstabelecimento() {
-                const estId = estSelect.value;
+            // Se o estabelecimento não tem profissionais cadastrados, o campo some e a agenda é uma só
+            let temProfissionais = profSelect.options.length > 1;
 
+            function mostrarMensagem(texto) {
                 slotsContainer.innerHTML = '';
                 dataHoraHidden.value = '';
-                slotsMensagem.textContent = 'Selecione o estabelecimento, o serviço e o dia para ver os horários livres.';
-                        slotsMensagem.style.display = 'block';
+                slotsMensagem.textContent = texto;
+                slotsMensagem.style.display = 'block';
+            }
+
+            function mensagemPadrao() {
+                return temProfissionais
+                    ? 'Selecione o estabelecimento, o serviço, o profissional e o dia para ver os horários livres.'
+                    : 'Selecione o estabelecimento, o serviço e o dia para ver os horários livres.';
+            }
+
+            function preencher(select, itens, textoVazio, textoEscolha) {
+                select.innerHTML = '';
+                const primeira = document.createElement('option');
+                primeira.value = '';
+                primeira.textContent = itens.length === 0 ? textoVazio : textoEscolha;
+                select.appendChild(primeira);
+
+                itens.forEach(item => {
+                    const opt = document.createElement('option');
+                    opt.value = item.id;
+                    opt.textContent = item.descricao;
+                    select.appendChild(opt);
+                });
+            }
+
+            async function carregarDoEstabelecimento() {
+                const estId = estSelect.value;
+                mostrarMensagem(mensagemPadrao());
 
                 if (!estId) {
                     srvSelect.innerHTML = '<option value="">Selecione primeiro o estabelecimento...</option>';
-                    return;
-                        }
-
-                    srvSelect.innerHTML = '<option value="">Carregando serviços...</option>';
-
-                try {
-                            const url = `/Agendamento/ServicosPorEstabelecimento?estabelecimentoId=${encodeURIComponent(estId)}`;
-                    const resp = await fetch(url);
-                            const servicos = await resp.json();
-
-                    if (!servicos || servicos.length === 0) {
-                        srvSelect.innerHTML = '<option value="">Nenhum serviço ativo neste estabelecimento</option>';
-                        return;
-                            }
-
-                        srvSelect.innerHTML = '<option value="">Selecione um serviço...</option>';
-                        servicos.forEach(s => {
-                        const opt = document.createElement('option');
-                                opt.value = s.id;
-                        opt.textContent = s.descricao;
-                        srvSelect.appendChild(opt);
-                            });
-                      } catch (e) {
-                        srvSelect.innerHTML = '<option value="">Erro ao carregar serviços</option>';
-                        }
-                    }
-
-                async function carregarHorariosLivres() {
-                    const estId = estSelect.value;
-                const srvId = srvSelect.value;
-                const data = dataInput.value;
-
-                slotsContainer.innerHTML = '';
-                dataHoraHidden.value = '';
-
-                if (!estId || !srvId || !data) {
-                            slotsMensagem.textContent = 'Selecione o estabelecimento, o serviço e o dia para ver os horários livres.';
-                    slotsMensagem.style.display = 'block';
+                    profSelect.innerHTML = '<option value="">Selecione primeiro o estabelecimento...</option>';
+                    profBloco.style.display = '';
+                    temProfissionais = false;
                     return;
                 }
 
-                slotsMensagem.textContent = 'Buscando horários livres...';
-                slotsMensagem.style.display = 'block';
+                srvSelect.innerHTML = '<option value="">Carregando serviços...</option>';
+                profSelect.innerHTML = '<option value="">Carregando profissionais...</option>';
 
                 try {
-                    const profInput = document.getElementById('Profissional');
-                    const prof = profInput ? profInput.value.trim() : '';
-                    const url = `/Agendamento/HorariosLivres?estabelecimentoId=${encodeURIComponent(estId)}&servicoId=${encodeURIComponent(srvId)}&data=${encodeURIComponent(data)}&profissional=${encodeURIComponent(prof)}`;
-                    const resp = await fetch(url);
-                            const slots = await resp.json();
+                    const id = encodeURIComponent(estId);
+                    const [servicos, profissionais] = await Promise.all([
+                        fetch(`/Agendamento/ServicosPorEstabelecimento?estabelecimentoId=${id}`).then(r => r.json()),
+                        fetch(`/Agendamento/ProfissionaisPorEstabelecimento?estabelecimentoId=${id}`).then(r => r.json())
+                    ]);
+
+                    preencher(srvSelect, servicos || [], 'Nenhum serviço ativo neste estabelecimento', 'Selecione um serviço...');
+                    preencher(profSelect, profissionais || [], 'Nenhum profissional cadastrado', 'Selecione o profissional...');
+
+                    temProfissionais = (profissionais || []).length > 0;
+                    profBloco.style.display = temProfissionais ? '' : 'none';
+                    mostrarMensagem(mensagemPadrao());
+                } catch (e) {
+                    srvSelect.innerHTML = '<option value="">Erro ao carregar serviços</option>';
+                    profSelect.innerHTML = '<option value="">Erro ao carregar profissionais</option>';
+                }
+            }
+
+            async function carregarHorariosLivres() {
+                const estId = estSelect.value;
+                const srvId = srvSelect.value;
+                const profId = profSelect.value;
+                const data = dataInput.value;
+
+                if (!estId || !srvId || !data || (temProfissionais && !profId)) {
+                    mostrarMensagem(mensagemPadrao());
+                    return;
+                }
+
+                mostrarMensagem('Buscando horários livres...');
+
+                try {
+                    let url = `/Agendamento/HorariosLivres?estabelecimentoId=${encodeURIComponent(estId)}&servicoId=${encodeURIComponent(srvId)}&data=${encodeURIComponent(data)}`;
+                    if (profId) url += `&profissionalId=${encodeURIComponent(profId)}`;
+
+                    const slots = await fetch(url).then(r => r.json());
 
                     if (!slots || slots.length === 0) {
-                                slotsMensagem.textContent = 'Nenhum horário livre disponível para esta data.';
+                        mostrarMensagem(temProfissionais
+                            ? 'Este profissional não tem horário livre nesta data.'
+                            : 'Nenhum horário livre disponível para esta data.');
                         return;
                     }
 
@@ -380,26 +408,33 @@
                         const btn = document.createElement('button');
                         btn.type = 'button';
                         btn.className = 'slot-btn';
-                                btn.textContent = slot.texto;
+                        btn.textContent = slot.texto;
 
-                                btn.addEventListener('click', () => {
+                        btn.addEventListener('click', () => {
                             document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('active'));
                             btn.classList.add('active');
                             dataHoraHidden.value = slot.valor;
                         });
 
-                                slotsContainer.appendChild(btn);
-                            });
-                     } catch (e) {
-                            slotsMensagem.textContent = 'Erro ao carregar horários livres. Tente novamente.';
-                        }
-                    }
+                        slotsContainer.appendChild(btn);
+                    });
+                } catch (e) {
+                    mostrarMensagem('Erro ao carregar horários livres. Tente novamente.');
+                }
+            }
 
-                   estSelect.addEventListener('change', carregarServicosPorEstabelecimento);
-                  srvSelect.addEventListener('change', carregarHorariosLivres);
-                dataInput.addEventListener('change', carregarHorariosLivres);
-                 const profCampo = document.getElementById('Profissional');
-                if (profCampo) profCampo.addEventListener('change', carregarHorariosLivres);
-            })();
+            // Volta do servidor com erro: ajusta o campo de profissional e recarrega os horários
+            if (estSelect.value) {
+                profBloco.style.display = temProfissionais ? '' : 'none';
+                if (profSelect.options.length > 0)
+                    profSelect.options[0].textContent = 'Selecione o profissional...';
+                carregarHorariosLivres();
+            }
+
+            estSelect.addEventListener('change', carregarDoEstabelecimento);
+            srvSelect.addEventListener('change', carregarHorariosLivres);
+            profSelect.addEventListener('change', carregarHorariosLivres);
+            dataInput.addEventListener('change', carregarHorariosLivres);
+        })();
     </script>
 }

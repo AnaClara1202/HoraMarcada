@@ -6,8 +6,16 @@ namespace HoraMarcada.Models
     {
         public int Id { get; set; }
 
+        [Display(Name = "Estabelecimento")]
         public int EstabelecimentoId { get; set; }
         public Estabelecimento? Estabelecimento { get; set; }
+
+        // Vazio = horário geral do estabelecimento.
+        // Preenchido = horário só deste profissional (o profissional que tem horário
+        // próprio passa a seguir só os dele, e não mais o do estabelecimento).
+        [Display(Name = "Profissional")]
+        public int? ProfissionalId { get; set; }
+        public Profissional? Profissional { get; set; }
 
         [Display(Name = "Dia da semana")]
         public DayOfWeek DiaSemana { get; set; } = DayOfWeek.Monday;

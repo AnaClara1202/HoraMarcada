@@ -24,6 +24,7 @@ namespace HoraMarcada.Models
 
         public ICollection<Contato> Contatos { get; set; } = new List<Contato>();
         public ICollection<Servico> Servicos { get; set; } = new List<Servico>();
+        public ICollection<Profissional> Profissionais { get; set; } = new List<Profissional>();
         public ICollection<HorarioFuncionamento> Horarios { get; set; } = new List<HorarioFuncionamento>();
         public ICollection<Bloqueio> Bloqueios { get; set; } = new List<Bloqueio>();
     }

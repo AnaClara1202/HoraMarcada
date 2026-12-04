@@ -31,13 +31,23 @@
             <div class="table-responsive">
                 <table class="table align-middle">
                     <thead>
-                        <tr><th>Estabelecimento</th><th>Dia</th><th>Início</th><th>Fim</th><th class="text-end">Ações</th></tr>
+                        <tr><th>Estabelecimento</th><th>De quem</th><th>Dia</th><th>Início</th><th>Fim</th><th class="text-end">Ações</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var h in Model)
                         {
                             <tr>
                                 <td>@h.Estabelecimento?.Nome</td>
+                                <td>
+                                    @if (h.Profissional != null)
+                                    {
+                                        <span class="fw-semibold">@h.Profissional.Nome</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Estabelecimento</span>
+                                    }
+                                </td>
                                 <td class="text-capitalize">@ptBR.DateTimeFormat.GetDayName(h.DiaSemana)</td>
                                 <td>@h.HoraAbertura.ToString(@"hh\:mm")</td>
                                 <td>@h.HoraFechamento.ToString(@"hh\:mm")</td>
