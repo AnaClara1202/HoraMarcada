@@ -41,13 +41,16 @@ namespace HoraMarcada.Controllers
             var endereco = new Endereco();
             model.CopiarPara(endereco);
 
-            _context.Estabelecimentos.Add(new Estabelecimento
+            var estabelecimento = new Estabelecimento
             {
                 EmpresaId = EmpresaId,
                 Nome = model.Nome.Trim(),
                 Ativo = model.Ativo,
                 Endereco = endereco
-            });
+            };
+            SalvarContato(estabelecimento, model);
+
+            _context.Estabelecimentos.Add(estabelecimento);
             await _context.SaveChangesAsync();
 
             TempData["Mensagem"] = "Estabelecimento cadastrado.";
@@ -67,6 +70,14 @@ namespace HoraMarcada.Controllers
             };
             if (estabelecimento.Endereco != null) model.CopiarDe(estabelecimento.Endereco);
 
+            var contato = estabelecimento.Contatos.FirstOrDefault();
+            if (contato != null)
+            {
+                model.Celular = contato.Celular;
+                model.Whatsapp = contato.Whatsapp;
+                model.TelefoneFixo = contato.TelefoneFixo;
+            }
+
             return View("Form", model);
         }
 
@@ -84,6 +95,7 @@ namespace HoraMarcada.Controllers
             estabelecimento.Ativo = model.Ativo;
             estabelecimento.Endereco ??= new Endereco();
             model.CopiarPara(estabelecimento.Endereco);
+            SalvarContato(estabelecimento, model);
 
             await _context.SaveChangesAsync();
 
@@ -129,7 +141,35 @@ namespace HoraMarcada.Controllers
         {
             return _context.Estabelecimentos
                 .Include(e => e.Endereco)
+                .Include(e => e.Contatos)
                 .FirstOrDefaultAsync(e => e.Id == id && e.EmpresaId == EmpresaId);
+        }
+
+        // Um contato por estabelecimento: cria, atualiza ou remove (se tudo vier em branco)
+        private void SalvarContato(Estabelecimento estabelecimento, EstabelecimentoViewModel model)
+        {
+            static string? Limpo(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
+
+            var celular = Limpo(model.Celular);
+            var whatsapp = Limpo(model.Whatsapp);
+            var fixo = Limpo(model.TelefoneFixo);
+            var contato = estabelecimento.Contatos.FirstOrDefault();
+
+            if (celular == null && whatsapp == null && fixo == null)
+            {
+                if (contato != null) _context.Contatos.Remove(contato);
+                return;
+            }
+
+            if (contato == null)
+            {
+                contato = new Contato();
+                estabelecimento.Contatos.Add(contato);
+            }
+
+            contato.Celular = celular ?? string.Empty;
+            contato.Whatsapp = whatsapp;
+            contato.TelefoneFixo = fixo;
         }
     }
 }

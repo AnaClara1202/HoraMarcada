@@ -31,6 +31,26 @@
 
             <partial name="_EnderecoCampos" model="Model" />
 
+            <h3 class="h6 mt-2 mb-2">Contato</h3>
+            <p class="text-muted small mb-2">Aparece na página pública da empresa. Deixe em branco o que não tiver.</p>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Celular" class="form-label"></label>
+                    <input asp-for="Celular" class="form-control" placeholder="(11) 90000-0000" />
+                    <span asp-validation-for="Celular" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Whatsapp" class="form-label"></label>
+                    <input asp-for="Whatsapp" class="form-control" placeholder="(11) 90000-0000" />
+                    <span asp-validation-for="Whatsapp" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="TelefoneFixo" class="form-label"></label>
+                    <input asp-for="TelefoneFixo" class="form-control" placeholder="(11) 3000-0000" />
+                    <span asp-validation-for="TelefoneFixo" class="text-danger small"></span>
+                </div>
+            </div>
+
             <div class="d-flex gap-2">
                 <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
                 <button type="submit" class="btn btn-primary">Salvar</button>

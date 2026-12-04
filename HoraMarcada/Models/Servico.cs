@@ -30,6 +30,7 @@ namespace HoraMarcada.Models
         [Display(Name = "Ativo")]
         public bool Ativo { get; set; } = true;
 
+        [Display(Name = "Estabelecimento")]
         public int EstabelecimentoId { get; set; }
         public Estabelecimento? Estabelecimento { get; set; }
 

@@ -1,0 +1,122 @@
+@model HoraMarcada.Models.Empresa
+@using System.Globalization
+@{
+    var ptBR = new CultureInfo("pt-BR");
+    // Segunda a domingo
+    var dias = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+                       DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+    var ehCliente = User.IsInRole("Cliente");
+    var logado = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-1">@Model.NomeFantasia</h1>
+    <div class="text-muted">Agende seu horário online.</div>
+</div>
+
+@if (!Model.Estabelecimentos.Any())
+{
+    <div class="alert alert-light border">Esta empresa ainda não tem unidades abertas para agendamento.</div>
+}
+
+@foreach (var est in Model.Estabelecimentos.OrderBy(e => e.Nome))
+{
+    var contato = est.Contatos.FirstOrDefault();
+    var linkAgendar = Url.Action("Create", "Agendamento", new { estabelecimentoId = est.Id });
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <h2 class="h4 mb-1">@est.Nome</h2>
+                    @if (est.Endereco != null)
+                    {
+                        <div class="text-muted small">@est.Endereco.EnderecoCompleto</div>
+                    }
+                    @if (contato != null)
+                    {
+                        <div class="small mt-1">
+                            @if (!string.IsNullOrEmpty(contato.Celular)) { <span class="me-3">📱 @contato.Celular</span> }
+                            @if (!string.IsNullOrEmpty(contato.Whatsapp)) { <span class="me-3">WhatsApp: @contato.Whatsapp</span> }
+                            @if (!string.IsNullOrEmpty(contato.TelefoneFixo)) { <span class="me-3">☎ @contato.TelefoneFixo</span> }
+                        </div>
+                    }
+                </div>
+
+                @if (est.Servicos.Any())
+                {
+                    @if (ehCliente)
+                    {
+                        <a href="@linkAgendar" class="btn btn-primary">Agendar aqui</a>
+                    }
+                    else if (!logado)
+                    {
+                        <a asp-controller="Conta" asp-action="Login" asp-route-returnUrl="@linkAgendar" class="btn btn-primary">Entrar para agendar</a>
+                    }
+                }
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <h3 class="h6 text-uppercase text-muted">Serviços</h3>
+                    @if (!est.Servicos.Any())
+                    {
+                        <p class="text-muted small">Nenhum serviço disponível no momento.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var s in est.Servicos.OrderBy(s => s.Nome))
+                            {
+                                <li class="list-group-item px-0 d-flex justify-content-between">
+                                    <span>@s.Nome <span class="text-muted small">(@s.DuracaoMinutos min)</span></span>
+                                    <span class="fw-semibold">@s.Valor.ToString("C", ptBR)</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+
+                <div class="col-lg-3">
+                    <h3 class="h6 text-uppercase text-muted">Profissionais</h3>
+                    @if (!est.Profissionais.Any())
+                    {
+                        <p class="text-muted small">—</p>
+                    }
+                    else
+                    {
+                        <ul class="list-unstyled mb-0">
+                            @foreach (var p in est.Profissionais.OrderBy(p => p.Nome))
+                            {
+                                <li>@p.Nome @if (!string.IsNullOrEmpty(p.Especialidade)) { <span class="text-muted small">— @p.Especialidade</span> }</li>
+                            }
+                        </ul>
+                    }
+                </div>
+
+                <div class="col-lg-4">
+                    <h3 class="h6 text-uppercase text-muted">Horário de funcionamento</h3>
+                    <table class="table table-sm mb-0">
+                        @foreach (var dia in dias)
+                        {
+                            var turnos = est.Horarios.Where(h => h.DiaSemana == dia).OrderBy(h => h.HoraAbertura).ToList();
+                            <tr>
+                                <td class="text-capitalize">@ptBR.DateTimeFormat.GetDayName(dia)</td>
+                                <td class="text-end">
+                                    @if (turnos.Any())
+                                    {
+                                        @string.Join(" e ", turnos.Select(t => $"{t.HoraAbertura:hh\\:mm}–{t.HoraFechamento:hh\\:mm}"))
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Fechado</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}

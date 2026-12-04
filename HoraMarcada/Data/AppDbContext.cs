@@ -18,6 +18,7 @@ namespace HoraMarcada.Data
         public DbSet<Empresa> Empresas { get; set; }
         public DbSet<Estabelecimento> Estabelecimentos { get; set; }
         public DbSet<Servico> Servicos { get; set; }
+        public DbSet<Profissional> Profissionais { get; set; }
         public DbSet<HorarioFuncionamento> HorariosFuncionamento { get; set; }
         public DbSet<Bloqueio> Bloqueios { get; set; }
 
@@ -133,6 +134,7 @@ namespace HoraMarcada.Data
                 entity.Property(static a => a.ValorServico).HasPrecision(18, 2);
                 entity.Property(static a => a.TaxaReservaPercentual).HasPrecision(5, 2);
                 entity.Property(static a => a.TaxaCancelamento).HasPrecision(18, 2);
+                entity.Property(static a => a.TaxaCancelamentoCobrada).HasPrecision(18, 2);
 
                 entity.HasOne(static a => a.Estabelecimento)
                     .WithMany()
@@ -142,6 +144,12 @@ namespace HoraMarcada.Data
                 entity.HasOne(static a => a.Servico)
                     .WithMany(static sv => sv.Agendamentos)
                     .HasForeignKey(static a => a.ServicoId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(static a => a.ProfissionalCadastrado)
+                    .WithMany()
+                    .HasForeignKey(static a => a.ProfissionalId)
+                    .IsRequired(false)
                     .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(static a => a.Pessoa)
@@ -198,6 +206,17 @@ namespace HoraMarcada.Data
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
+            modelBuilder.Entity<Profissional>(static entity =>
+            {
+                entity.Property(static p => p.Nome).HasMaxLength(150).IsRequired();
+                entity.Property(static p => p.Especialidade).HasMaxLength(100);
+
+                entity.HasOne(static p => p.Estabelecimento)
+                    .WithMany(static e => e.Profissionais)
+                    .HasForeignKey(static p => p.EstabelecimentoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<HorarioFuncionamento>(static entity =>
             {
                 entity.ToTable("HorariosFuncionamento");
@@ -205,6 +224,13 @@ namespace HoraMarcada.Data
                 entity.HasOne(static h => h.Estabelecimento)
                     .WithMany(static e => e.Horarios)
                     .HasForeignKey(static h => h.EstabelecimentoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Excluir o profissional apaga também os horários próprios dele
+                entity.HasOne(static h => h.Profissional)
+                    .WithMany(static p => p.Horarios)
+                    .HasForeignKey(static h => h.ProfissionalId)
+                    .IsRequired(false)
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
@@ -215,6 +241,13 @@ namespace HoraMarcada.Data
                 entity.HasOne(static b => b.Estabelecimento)
                     .WithMany(static e => e.Bloqueios)
                     .HasForeignKey(static b => b.EstabelecimentoId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Excluir o profissional apaga também as folgas dele
+                entity.HasOne(static b => b.Profissional)
+                    .WithMany()
+                    .HasForeignKey(static b => b.ProfissionalId)
+                    .IsRequired(false)
                     .OnDelete(DeleteBehavior.Cascade);
             });
         }

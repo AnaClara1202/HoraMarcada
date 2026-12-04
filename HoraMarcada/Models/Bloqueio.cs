@@ -7,8 +7,15 @@ namespace HoraMarcada.Models
     {
         public int Id { get; set; }
 
+        [Display(Name = "Estabelecimento")]
         public int EstabelecimentoId { get; set; }
         public Estabelecimento? Estabelecimento { get; set; }
+
+        // Vazio = bloqueia o estabelecimento inteiro (feriado).
+        // Preenchido = só a agenda deste profissional (folga, férias).
+        [Display(Name = "Profissional")]
+        public int? ProfissionalId { get; set; }
+        public Profissional? Profissional { get; set; }
 
         [Required(ErrorMessage = "Informe o início.")]
         [Display(Name = "Início")]

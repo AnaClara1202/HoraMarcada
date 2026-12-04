@@ -1,5 +1,6 @@
 using HoraMarcada.Data;
 using HoraMarcada.Models;
+using HoraMarcada.Services;
 using HoraMarcada.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -110,10 +111,11 @@ namespace HoraMarcada.Controllers
 
             if (agendamento == null) return NotFound();
 
-            agendamento.Status = novoStatus;
+            AgendamentoService.AplicarStatus(agendamento, novoStatus);
             await _context.SaveChangesAsync();
 
-            TempData["Mensagem"] = $"Agendamento de {agendamento.NomeCliente} marcado como {novoStatus.Nome().ToLower()}.";
+            TempData["Mensagem"] = $"Agendamento de {agendamento.NomeCliente} marcado como {novoStatus.Nome().ToLower()}."
+                + (agendamento.TaxaCancelamentoCobrada is decimal taxa ? $" Taxa de falta registrada: {taxa:C}." : "");
             return RedirectToAction(nameof(Index), new { visao, data = data?.ToString("yyyy-MM-dd") });
         }
     }

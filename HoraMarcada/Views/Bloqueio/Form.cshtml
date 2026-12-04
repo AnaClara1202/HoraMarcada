@@ -2,6 +2,7 @@
 @{
     var editando = Model.Id > 0;
     ViewData["Title"] = editando ? "Editar bloqueio" : "Novo bloqueio";
+    var profissionais = ViewBag.Profissionais as List<HoraMarcada.Models.Profissional> ?? new();
 }
 
 <h1 class="h3 mb-3">Painel da empresa</h1>
@@ -16,17 +17,31 @@
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
             <div class="row">
-                <div class="col-md-6 mb-3">
+                <div class="col-md-4 mb-3">
                     <label asp-for="EstabelecimentoId" class="form-label"></label>
                     <select asp-for="EstabelecimentoId" asp-items="ViewBag.Estabelecimentos" class="form-select"></select>
                     <span asp-validation-for="EstabelecimentoId" class="text-danger small"></span>
                 </div>
-                <div class="col-md-6 mb-3">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="ProfissionalId" class="form-label">Quem fica bloqueado?</label>
+                    <select name="ProfissionalId" id="ProfissionalId" class="form-select">
+                        <option value="">Todos (o estabelecimento inteiro)</option>
+                        @foreach (var p in profissionais)
+                        {
+                            <option value="@p.Id" data-estabelecimento="@p.EstabelecimentoId" selected="@(p.Id == Model.ProfissionalId)">
+                                Só @p.Nome@(p.Ativo ? "" : " (inativo)")
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="ProfissionalId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4 mb-3">
                     <label asp-for="Motivo" class="form-label"></label>
                     <input asp-for="Motivo" class="form-control" list="motivos" placeholder="Ex.: Feriado, Folga" />
                     <datalist id="motivos">
                         <option value="Feriado"></option>
                         <option value="Folga"></option>
+                        <option value="Férias"></option>
                         <option value="Manutenção"></option>
                     </datalist>
                     <span asp-validation-for="Motivo" class="text-danger small"></span>
@@ -55,4 +70,24 @@
 
 @section Scripts {
     @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        // Mostra só os profissionais do estabelecimento escolhido
+        (function () {
+            const est = document.getElementById('EstabelecimentoId');
+            const prof = document.getElementById('ProfissionalId');
+
+            function filtrar() {
+                Array.from(prof.options).forEach(opt => {
+                    if (!opt.value) return;
+                    const visivel = opt.dataset.estabelecimento === est.value;
+                    opt.hidden = !visivel;
+                    opt.disabled = !visivel;
+                    if (!visivel && opt.selected) prof.value = '';
+                });
+            }
+
+            est.addEventListener('change', filtrar);
+            filtrar();
+        })();
+    </script>
 }

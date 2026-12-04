@@ -21,34 +21,43 @@ namespace HoraMarcada.Controllers
             var consulta = _context.HorariosFuncionamento
                 .AsNoTracking()
                 .Include(x => x.Estabelecimento)
+                .Include(x => x.Profissional)
                 .Where(x => x.Estabelecimento!.EmpresaId == EmpresaId);
 
             if (estabelecimentoId.HasValue)
                 consulta = consulta.Where(x => x.EstabelecimentoId == estabelecimentoId.Value);
 
             ViewBag.EstabelecimentoId = estabelecimentoId;
-            await CarregarEstabelecimentosAsync(estabelecimentoId);
+            await CarregarListasAsync(estabelecimentoId);
 
-            return View(await consulta.OrderBy(x => x.Estabelecimento!.Nome).ThenBy(x => x.DiaSemana).ThenBy(x => x.HoraAbertura).ToListAsync());
+            // Horário geral do estabelecimento primeiro, depois o de cada profissional
+            return View(await consulta
+                .OrderBy(x => x.Estabelecimento!.Nome)
+                .ThenBy(x => x.ProfissionalId.HasValue)
+                .ThenBy(x => x.Profissional!.Nome)
+                .ThenBy(x => x.DiaSemana)
+                .ThenBy(x => x.HoraAbertura)
+                .ToListAsync());
         }
 
-        public async Task<IActionResult> Create(int? estabelecimentoId)
+        public async Task<IActionResult> Create(int? estabelecimentoId, int? profissionalId)
         {
             var model = new HorarioFuncionamento();
             if (estabelecimentoId.HasValue) model.EstabelecimentoId = estabelecimentoId.Value;
+            model.ProfissionalId = profissionalId;
 
-            await CarregarEstabelecimentosAsync(model.EstabelecimentoId);
+            await CarregarListasAsync(model.EstabelecimentoId);
             return View("Form", model);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("EstabelecimentoId,DiaSemana,HoraAbertura,HoraFechamento")] HorarioFuncionamento model)
+        public async Task<IActionResult> Create([Bind("EstabelecimentoId,ProfissionalId,DiaSemana,HoraAbertura,HoraFechamento")] HorarioFuncionamento model)
         {
             await ValidarAsync(model);
             if (!ModelState.IsValid)
             {
-                await CarregarEstabelecimentosAsync(model.EstabelecimentoId);
+                await CarregarListasAsync(model.EstabelecimentoId);
                 return View("Form", model);
             }
 
@@ -64,13 +73,13 @@ namespace HoraMarcada.Controllers
             var item = await BuscarAsync(id);
             if (item == null) return NotFound();
 
-            await CarregarEstabelecimentosAsync(item.EstabelecimentoId);
+            await CarregarListasAsync(item.EstabelecimentoId);
             return View("Form", item);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,EstabelecimentoId,DiaSemana,HoraAbertura,HoraFechamento")] HorarioFuncionamento model)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,EstabelecimentoId,ProfissionalId,DiaSemana,HoraAbertura,HoraFechamento")] HorarioFuncionamento model)
         {
             if (id != model.Id) return NotFound();
 
@@ -80,7 +89,7 @@ namespace HoraMarcada.Controllers
             await ValidarAsync(model);
             if (!ModelState.IsValid)
             {
-                await CarregarEstabelecimentosAsync(model.EstabelecimentoId);
+                await CarregarListasAsync(model.EstabelecimentoId);
                 return View("Form", model);
             }
 
@@ -122,12 +131,37 @@ namespace HoraMarcada.Controllers
             if (!ehDaEmpresa)
                 ModelState.AddModelError(nameof(model.EstabelecimentoId), "Escolha um estabelecimento válido.");
 
-            if (model.HoraFechamento <= model.HoraAbertura)
-                ModelState.AddModelError(nameof(model.HoraFechamento), "A hora de fim precisa ser depois da hora de início.");
+            // O profissional (se escolhido) precisa trabalhar nesse estabelecimento
+            if (model.ProfissionalId.HasValue)
+            {
+                var profissionalValido = await _context.Profissionais.AnyAsync(p =>
+                    p.Id == model.ProfissionalId.Value &&
+                    p.EstabelecimentoId == model.EstabelecimentoId);
 
+                if (!profissionalValido)
+                    ModelState.AddModelError(nameof(model.ProfissionalId), "Este profissional não trabalha no estabelecimento escolhido.");
+            }
+
+            if (model.HoraFechamento <= model.HoraAbertura)
+            {
+                ModelState.AddModelError(nameof(model.HoraFechamento), "A hora de fim precisa ser depois da hora de início.");
+                return;
+            }
+
+            // Não deixa cadastrar dois horários que se sobrepõem para a mesma agenda no mesmo dia
+            var sobrepoe = await _context.HorariosFuncionamento.AnyAsync(h =>
+                h.Id != model.Id &&
+                h.EstabelecimentoId == model.EstabelecimentoId &&
+                h.ProfissionalId == model.ProfissionalId &&
+                h.DiaSemana == model.DiaSemana &&
+                h.HoraAbertura < model.HoraFechamento &&
+                h.HoraFechamento > model.HoraAbertura);
+
+            if (sobrepoe)
+                ModelState.AddModelError(string.Empty, "Já existe um horário cadastrado que se sobrepõe a este no mesmo dia.");
         }
 
-        private async Task CarregarEstabelecimentosAsync(int? selecionado)
+        private async Task CarregarListasAsync(int? estabelecimentoSelecionado)
         {
             var estabelecimentos = await _context.Estabelecimentos
                 .AsNoTracking()
@@ -135,7 +169,14 @@ namespace HoraMarcada.Controllers
                 .OrderBy(e => e.Nome)
                 .ToListAsync();
 
-            ViewBag.Estabelecimentos = new SelectList(estabelecimentos, "Id", "Nome", selecionado);
+            ViewBag.Estabelecimentos = new SelectList(estabelecimentos, "Id", "Nome", estabelecimentoSelecionado);
+
+            // Todos os profissionais da empresa; a tela mostra só os do estabelecimento escolhido
+            ViewBag.Profissionais = await _context.Profissionais
+                .AsNoTracking()
+                .Where(p => p.Estabelecimento!.EmpresaId == EmpresaId)
+                .OrderBy(p => p.Nome)
+                .ToListAsync();
         }
     }
 }

@@ -7,6 +7,7 @@
     <li class="nav-item"><a class="nav-link @Ativo("Empresa")" asp-controller="Empresa" asp-action="Index">Agenda</a></li>
     <li class="nav-item"><a class="nav-link @Ativo("Estabelecimento")" asp-controller="Estabelecimento" asp-action="Index">Estabelecimentos</a></li>
     <li class="nav-item"><a class="nav-link @Ativo("Servico")" asp-controller="Servico" asp-action="Index">Serviços</a></li>
+    <li class="nav-item"><a class="nav-link @Ativo("Profissional")" asp-controller="Profissional" asp-action="Index">Profissionais</a></li>
     <li class="nav-item"><a class="nav-link @Ativo("Horario")" asp-controller="Horario" asp-action="Index">Horários</a></li>
     <li class="nav-item"><a class="nav-link @Ativo("Bloqueio")" asp-controller="Bloqueio" asp-action="Index">Bloqueios</a></li>
 </ul>
@@ -14,6 +15,10 @@
 @if (TempData["Mensagem"] is string mensagem)
 {
     <div class="alert alert-success">@mensagem</div>
+}
+@if (TempData["Aviso"] is string aviso)
+{
+    <div class="alert alert-warning">@aviso</div>
 }
 @if (TempData["Erro"] is string erro)
 {

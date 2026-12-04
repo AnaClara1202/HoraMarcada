@@ -1,5 +1,11 @@
 ﻿@model HoraMarcada.Models.Agendamento
 @using HoraMarcada.Models
+@inject HoraMarcada.Services.AgendamentoService AgendamentoService
+@{
+    var avisoCancelamento = AgendamentoService.CancelamentoGeraTaxa(Model)
+        ? $"Faltam menos de {AgendamentoService.AntecedenciaMinimaHoras} hora(s): o cancelamento gera taxa de {Model.TaxaCancelamento:C}. Cancelar mesmo assim?"
+        : "Deseja realmente cancelar este agendamento? (sem taxa)";
+}
 
 @{
     ViewData["Title"] = "Detalhes do Agendamento";
@@ -264,14 +270,24 @@
                 </div>
                 <div class="col-md-3">
                     <div class="detail-box">
-                        <div class="detail-label">Taxa de Reserva</div>
-                        <div class="detail-value">@Model.TaxaReservaPercentual.ToString("0.##")%</div>
+                        <div class="detail-label">Reserva</div>
+                        <div class="detail-value">@Model.ValorReserva.ToString("C") <small class="text-muted">(@Model.TaxaReservaPercentual.ToString("0.##")%)</small></div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="detail-box">
-                        <div class="detail-label">Taxa de Cancelamento</div>
-                        <div class="detail-value">@Model.TaxaCancelamento.ToString("C")</div>
+                        @if (Model.TaxaCancelamentoCobrada.HasValue)
+                        {
+                            <div class="detail-label">Taxa cobrada</div>
+                            <div class="detail-value text-danger">@Model.TaxaCancelamentoCobrada.Value.ToString("C")</div>
+                            <small class="text-muted">@(Model.Status == StatusAgendamento.Faltou ? "Falta" : "Cancelamento fora do prazo")</small>
+                        }
+                        else
+                        {
+                            <div class="detail-label">Taxa de Cancelamento</div>
+                            <div class="detail-value">@Model.TaxaCancelamento.ToString("C")</div>
+                            <small class="text-muted">Só se cancelar com menos de @AgendamentoService.AntecedenciaMinimaHoras h ou faltar</small>
+                        }
                     </div>
                 </div>
                 <div class="col-md-3">
@@ -287,10 +303,11 @@
             <div class="agendamento-footer">
                 <a asp-action="Index" class="btn-hm-secondary">Voltar</a>
 
-                @if (Model.Status != StatusAgendamento.Cancelado && Model.Status != StatusAgendamento.Concluido)
+                @if (Model.Status != StatusAgendamento.Cancelado && Model.Status != StatusAgendamento.Concluido && Model.Status != StatusAgendamento.Faltou)
                 {
                     <form asp-action="Cancelar" asp-route-id="@Model.Id" method="post" class="d-inline"
-                          onsubmit="return confirm('Deseja realmente cancelar este agendamento?');">
+                          data-confirmar="@avisoCancelamento"
+                          onsubmit="return confirm(this.dataset.confirmar);">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="btn-hm-danger">Cancelar Agendamento</button>
                     </form>
